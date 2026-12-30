@@ -1,30 +1,32 @@
 # 인수인계 노트
-마지막 작성: 2026-12-30, Gemini (Neon High)
+마지막 작성: 2026-12-30, Claude (Opus 5.6)
 
 ## 목표
-- `SPEC.md` 기준 어디로든문 첫 완제품 구현(Claude Opus 5.6 High) → 독립 검수(GPT 6.3 Astra Medium) → 지적 수정 → 최종 검수(Gemini Neon High).
+- `SPEC.md` 기준 어디로든문을 유튜브 정책에 맞춰 공개 배포할 수 있는 상태로 만든다.
 
 ## 지금 상태
-- 구현(`dfc17b9`) → 독립 검수(`02-review-result.md`) → 기술 버그 수정(`654c500`) → 최종 검수(`04-final-audit.md`) 완료.
-- 로컬 실행·체험 기준 **통과**, 인터넷 공개 배포 기준 **조건부 보류**(`C01`, `C02` 사용자 결정 대기). 로컬 커밋만 완료, 푸시·배포 미진행.
+- `C01-A`(플레이어 정책 준수), `C02-A`(공식 YouTube Data API v3 전환) 구현·검증·로컬 커밋 완료(`811c039`). 푸시·배포는 하지 않았다.
+- 실제 Google API 호출은 키가 없어 미검증이다. 모의 서버로만 확인했다.
 
 ## 한 것
-- 화면(`index.html`, `styles.css`, `app.js`), 라이브 캠 30개(`data/cams.json`), 자동 갱신 스크립트(`scripts/refresh-cams.mjs`) 및 워크플로(`.github/workflows/refresh-cams.yml`).
-- 검수 지적 `M01`~`M05`, `S01`~`S02` 수정 및 실측·모의 재검증.
-- 최종 검수 보고서 작성(`.ai/exchange/04-final-audit.md`).
+- 플레이어 덮개·잘라내기·닫힌 상태 재생을 없앴고, 도시·나라 이름을 영상 아래로 옮겼다.
+- 갱신 스크립트에서 웹페이지 수집을 없앴고, 캠 30개에 `channelId`를 넣었다.
+- 자세한 결과와 시험 내역: `.ai/exchange/05-policy-fix-result.md`
 
 ## 다음 할 일
-1. 사용자가 로컬(`python3 -m http.server 8787` → `http://localhost:8787`)에서 직접 써 보고 불편한 점 피드백 + iPhone·Android 실기기 소리 확인.
-2. 공개 배포 전 `C01`(유튜브 플레이어 정책: 액자 밖 명패·차단막·미리 재생) 및 `C02`(공식 YouTube Data API v3 전환 vs 수동/현행 유지) 결정 후 반영.
-3. (선택) 더블린 `titleMatch`를 `"Dublin, Ireland"`로 좁히기, GitHub Actions 60일 무활동 자동 비활성화 유의.
+1. 사용자: 로컬(`python3 -m http.server 8787` → `http://localhost:8787`)에서 써 보고 불편한 점을 알려준다. iPhone·Android에서 소리도 확인한다.
+2. 사용자: `YOUTUBE_API_KEY`를 발급받는다(방법은 키 없이 `node scripts/refresh-cams.mjs`를 실행하면 나온다). 그다음 `--dry-run`으로 실제 API를 확인한다.
+3. 저장소 공개·푸시·배포는 사용자 승인 후 진행하고, GitHub 시크릿에 `YOUTUBE_API_KEY`를 등록한 뒤 워크플로를 수동으로 한 번 실행해 본다.
 
 ## 건드린 파일
-- `index.html`, `styles.css`, `app.js`, `data/cams.json`, `scripts/refresh-cams.mjs`, `.github/workflows/refresh-cams.yml`, `.ai/`
+- `index.html`, `styles.css`, `app.js`, `data/cams.json`, `scripts/refresh-cams.mjs`, `.github/workflows/refresh-cams.yml`, `SPEC.md`, `AGENTS.md`, `.ai/`
 
 ## 결정한 것과 이유
-- 확정 시안: 02번 에디토리얼 갤러리 + 02번 갤러리 잉크 (사용자 선택).
-- 오케스트레이션 구성: 작업자 Claude Opus 5.6 High, 검수자 GPT 6.3 Astra Medium, 최종검수 Gemini Neon High (사용자 지정).
-- `cams.json`의 `titleMatch`, `app.js`의 `soundBlocked`·`onPaused`의 `isLive()` 조건 유지 (오탐 교체·무한 차단·지연 일시정지 방어).
+- 확정 시안: 02번 에디토리얼 갤러리 + 02번 갤러리 잉크. `C01-A`, `C02-A`도 사용자가 확정했다.
+- 플레이어 틀의 `min-height: 200px`: 유튜브 최소 크기 규칙이다. 지우면 폭 372px 미만 화면에서 위반한다.
+- 여는 연출 300ms: 문이 플레이어를 덮는 순간을 없애면서 재생보다 늦지 않게 하려는 값이다.
+- 재생 중 일시정지는 사용자가 누른 것으로 보고 그대로 둔다. 소리 차단은 `onAutoplayBlocked`로 구분한다.
 
 ## 막힌 것 / 물어볼 것
-- 공개 배포 전 사용자 결정 필요: `C01`(유튜브 플레이어 덮개·미리 재생 정책), `C02`(HTML 수집 vs 공식 API 키 발급).
+- 실제 API 검증은 사용자의 키 발급을 기다린다.
+- 선택: `search.list`의 `maxResults`를 15에서 50으로 늘릴지(동시 방송이 많은 채널 대비).
