@@ -10,6 +10,10 @@ const IDS_PER_CALL = 50;
 const SEARCH_RESULTS = 50;
 const ATTEMPTS = 2;
 const TIMEOUT_MS = 8000;
+const MAX_SEARCH_CALLS = 50;
+const MAX_RUN_MS = 12 * 60 * 1000;
+const MAX_NETWORK_ERRORS_IN_A_ROW = 5;
+const QUOTA_REASONS = ['quotaExceeded', 'dailyLimitExceeded'];
 const KEPT_WARNING_RATIO = 0.3;
 
 const HELP = `data/cams.json 의 유튜브 라이브 ID를 공식 YouTube Data API v3 로 점검하고, 끝난 방송만 새 ID로 바꿉니다.
@@ -26,12 +30,16 @@ const HELP = `data/cams.json 의 유튜브 라이브 ID를 공식 YouTube Data A
             목록에 이미 있는 영상은 쓰지 않습니다.
   kept      확인에 실패했거나 쓸 수 있는 방송을 찾지 못했습니다. 기존 ID를 그대로 둡니다.
 
-요약의 failedCount 는 kept 중 일시 오류(네트워크, 서버 오류, 할당량 초과)로 확인하지 못한 캠 수입니다.
+요약의 failedCount 는 kept 중 일시 오류(네트워크, 서버 오류, 할당량 초과)나 아래 중단 조건으로 확인하지 못한 캠 수입니다.
 kept 가 전체의 30% 이상이면 warning 을 채우고 stderr 에도 경고를 냅니다.
 
 API 사용량(무료 기본 한도)
-  videos.list  목록 점검에 ${IDS_PER_CALL}개당 1회, 끝난 캠마다 최대 1회. 하루 10,000유닛 중 1회에 1유닛을 씁니다.
-  search.list  끝난 캠마다 1회. 하루 100회까지 됩니다.
+  videos.list  목록 점검에 ${IDS_PER_CALL}개당 1회, 끝난 캠의 채널마다 최대 1회. 하루 10,000유닛 중 1회에 1유닛을 씁니다.
+  search.list  끝난 캠의 채널마다 1회. 하루 100회까지 되므로 재시도를 포함해 실행당 ${MAX_SEARCH_CALLS}회로 제한합니다.
+
+중단 조건
+  아래 중 하나가 되면 API 요청을 멈춥니다. 이미 찾은 교체는 저장하고, 나머지는 kept 로 둡니다.
+  search.list ${MAX_SEARCH_CALLS}회 소진, 할당량 초과 응답, 실행 ${MAX_RUN_MS / 60000}분 경과, 네트워크 오류 연속 ${MAX_NETWORK_ERRORS_IN_A_ROW}회
 
 종료 코드
   0  방송 중인 캠을 하나 이상 확인했습니다.
@@ -49,12 +57,31 @@ const KEY_GUIDE = `YOUTUBE_API_KEY 가 없어 실행하지 않았습니다.
   내 컴퓨터       YOUTUBE_API_KEY=발급받은_키 node scripts/refresh-cams.mjs --dry-run
   GitHub Actions  저장소 Settings > Secrets and variables > Actions 에 YOUTUBE_API_KEY 로 등록`;
 
-async function request(url) {
+const deadline = Date.now() + MAX_RUN_MS;
+let searchCalls = 0;
+let networkErrorsInARow = 0;
+let stopReason = '';
+
+function findStopReason(resource) {
+  if (Date.now() >= deadline) return `stopped: ran for ${MAX_RUN_MS / 60000} minutes`;
+  if (networkErrorsInARow >= MAX_NETWORK_ERRORS_IN_A_ROW) return `stopped: ${networkErrorsInARow} network errors in a row`;
+  if (resource === 'search' && searchCalls >= MAX_SEARCH_CALLS) return `stopped: ${MAX_SEARCH_CALLS} search.list calls used`;
+  return '';
+}
+
+async function request(resource, params) {
+  const url = `${API_ROOT}/${resource}?${new URLSearchParams(params)}`;
   for (let attempt = 1; ; attempt += 1) {
+    stopReason ||= findStopReason(resource);
+    if (stopReason) throw new Error(stopReason);
+    if (resource === 'search') searchCalls += 1;
     try {
       const response = await fetch(url, { headers: { 'x-goog-api-key': API_KEY }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-      return { status: response.status, body: await response.text() };
+      const body = await response.text();
+      networkErrorsInARow = 0;
+      return { status: response.status, body };
     } catch (error) {
+      networkErrorsInARow += 1;
       if (attempt === ATTEMPTS) throw error;
     }
   }
@@ -69,8 +96,12 @@ function readErrorReason(body) {
 }
 
 async function callApi(resource, params) {
-  const { status, body } = await request(`${API_ROOT}/${resource}?${new URLSearchParams(params)}`);
-  if (status !== 200) throw new Error(`${resource} HTTP ${status} ${readErrorReason(body)}`.trim());
+  const { status, body } = await request(resource, params);
+  if (status !== 200) {
+    const reason = readErrorReason(body);
+    if (QUOTA_REASONS.includes(reason)) stopReason = `stopped: ${reason}`;
+    throw new Error(`${resource} HTTP ${status} ${reason}`.trim());
+  }
   return JSON.parse(body).items;
 }
 
@@ -95,7 +126,7 @@ async function searchLiveIds(channelId) {
   return items.map((item) => item.id.videoId);
 }
 
-function isPlayable(video, { channelId }) {
+function isPlayable(video, channelId) {
   return (
     video?.status.embeddable === true &&
     video.status.privacyStatus === 'public' &&
@@ -106,11 +137,23 @@ function isPlayable(video, { channelId }) {
   );
 }
 
-async function findReplacementId(cam, usedIds) {
-  const ids = (await searchLiveIds(cam.channelId)).filter((id) => !usedIds.has(id));
+async function fetchPlayableStreams(channelId) {
+  const ids = await searchLiveIds(channelId);
   const videos = await fetchVideos(ids);
-  const hasTitle = (video) => video.snippet.title.toLowerCase().includes(cam.titleMatch.toLowerCase());
-  return ids.find((id) => isPlayable(videos.get(id), cam) && hasTitle(videos.get(id)));
+  return ids.map((id) => videos.get(id)).filter((video) => isPlayable(video, channelId));
+}
+
+const streamsByChannel = new Map();
+
+function getPlayableStreams(channelId) {
+  if (!streamsByChannel.has(channelId)) streamsByChannel.set(channelId, fetchPlayableStreams(channelId));
+  return streamsByChannel.get(channelId);
+}
+
+async function findReplacementId({ channelId, titleMatch }, usedIds) {
+  const streams = await getPlayableStreams(channelId);
+  const hasTitle = (video) => video.snippet.title.toLowerCase().includes(titleMatch.toLowerCase());
+  return streams.find((video) => !usedIds.has(video.id) && hasTitle(video))?.id;
 }
 
 const keepAfterError = ({ id, videoId }, error) => ({
@@ -144,7 +187,7 @@ async function refreshAll(cams) {
   const results = [];
   for (const cam of cams) {
     const { id, videoId } = cam;
-    results.push(isPlayable(videos.get(videoId), cam) ? { id, videoId, status: 'live' } : await replaceEnded(cam, usedIds));
+    results.push(isPlayable(videos.get(videoId), cam.channelId) ? { id, videoId, status: 'live' } : await replaceEnded(cam, usedIds));
   }
   return results;
 }
