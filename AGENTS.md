@@ -6,7 +6,8 @@
 ## 확정 디자인
 - `시안.html` 02번 에디토리얼 갤러리 + 02번 갤러리 잉크
 - 색상 (60/30/10): 바탕 `#F5F4F0`, 보조 `#E2DFD7`, 강조 `#141414`
-- 모서리: 직각 `0px`
+- 시작 화면 문: 분홍 문짝 `#EE7FA1`(위 큰 패널 + 아래 작은 패널), 문틀 `#D96B8C`, 깊이 테두리 `#B84D6F`, 둥근 금색 손잡이 `#F2C96B`. 캐릭터·원작 로고·상표는 넣지 않습니다.
+- 모서리: 직각 `0px` (문손잡이만 원형)
 - 서체: 도시·나라 이름 `Instrument Serif` + `Noto Serif KR` (명조), '문 닫기 / Close' 버튼 `Pretendard` (고딕, 굵기 700)
 - 레이아웃 체계: Material 3 폭 기준 (Compact/Medium/Expanded/Large/Extra-large, 4px 간격, 44×44px 이상 터치 영역)
 
@@ -21,7 +22,7 @@
 - 라이브 캠 ID 갱신 점검: `YOUTUBE_API_KEY=발급받은_키 node scripts/refresh-cams.mjs --dry-run --json` (키 발급 방법은 키 없이 실행하면 나옵니다)
 
 ## 운영 주의사항
-- `YOUTUBE_API_KEY`는 환경 변수와 GitHub Actions 시크릿(저장소 Settings > Secrets and variables > Actions)에만 둡니다. 코드, 문서, 커밋에 넣지 않습니다. 시크릿이 없으면 갱신 작업은 종료 코드 2로 실패합니다.
+- `YOUTUBE_API_KEY`는 환경 변수와 GitHub Actions 시크릿(저장소 Settings > Secrets and variables > Actions)에만 둡니다. 코드, 문서, 커밋에 넣지 않습니다. `.env`와 `.env.*`는 `.gitignore`로 커밋을 막아 두었습니다. 시크릿이 없으면 갱신 작업은 종료 코드 2로 실패합니다.
 - 공개 저장소에서 60일간 활동이 없으면 GitHub Actions 예약 실행이 자동으로 꺼집니다. Actions 화면에서 마지막 실행 시각을 가끔 확인하고, 꺼졌으면 "라이브 캠 주소 갱신" 워크플로를 다시 켭니다.
 
 ## 규칙

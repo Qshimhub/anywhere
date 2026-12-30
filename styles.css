@@ -2,6 +2,13 @@
   --wall: #F5F4F0;
   --shade: #E2DFD7;
   --ink: #141414;
+  --pink: #EE7FA1;
+  --pink-light: #F8B4C8;
+  --pink-frame: #D96B8C;
+  --pink-deep: #B84D6F;
+  --gold: #F2C96B;
+  --gold-light: #FFF1C4;
+  --gold-deep: #B9822B;
   --matte: 12px;
   --sill-gap: 8px;
   --sill-h: 44px;
@@ -9,6 +16,8 @@
   --reveal: 300ms;
   --door-h: min(76dvh, (100vw - 48px) * 17 / 9);
   --door-w: calc(var(--door-h) * 9 / 17);
+  --casing: calc(var(--door-w) * 0.06);
+  --rebate: calc(var(--door-w) * 0.015);
   --glide: cubic-bezier(0.6, 0, 0.2, 1);
 }
 
@@ -53,19 +62,55 @@ button:focus-visible {
   position: relative;
   width: var(--door-w);
   height: var(--door-h);
-  background: var(--ink);
+  padding: var(--rebate);
+  border: var(--casing) solid var(--pink-frame);
+  box-shadow: inset 0 0 0 calc(var(--rebate) + 1px) var(--pink-deep);
+  transition: opacity 280ms ease-out, scale 280ms ease-out;
+}
+
+.leaf {
+  position: relative;
+  display: block;
+  height: 100%;
+  background: var(--pink);
   transform: perspective(1600px) rotateY(0deg);
   transform-origin: left center;
-  transition: transform 420ms ease-out 280ms, scale 280ms ease-out;
+  transition: transform 420ms ease-out 280ms;
+}
+
+.leaf::before,
+.leaf::after {
+  content: "";
+  position: absolute;
+  inset: 5% 12% 50%;
+  border: calc(var(--door-w) * 0.01) solid;
+  border-color: var(--pink-deep) var(--pink-light) var(--pink-light) var(--pink-deep);
+  box-shadow:
+    inset 0 0 0 calc(var(--door-w) * 0.03) var(--pink),
+    inset 0 0 0 calc(var(--door-w) * 0.036) var(--pink-frame);
+}
+
+.leaf::after {
+  inset: 60.5% 12% 6%;
 }
 
 .knob {
   position: absolute;
   top: 52%;
-  right: 15%;
-  width: 5%;
+  right: 12%;
+  width: 12%;
   aspect-ratio: 1;
-  background: var(--wall);
+  border-radius: 50%;
+  background: var(--gold-deep);
+}
+
+.knob::before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold) 45%);
+  box-shadow: 0 calc(var(--door-w) * 0.006) calc(var(--door-w) * 0.012) rgb(20 20 20 / 0.35);
 }
 
 @media (hover: hover) {
@@ -79,9 +124,14 @@ button:focus-visible {
 }
 
 [data-door="open"] .door {
-  transform: perspective(1600px) rotateY(-90deg);
+  opacity: 0;
   visibility: hidden;
-  transition: transform var(--reveal) ease-in-out, visibility 0s var(--reveal);
+  transition: opacity calc(var(--reveal) * 0.4) ease-in calc(var(--reveal) * 0.6), visibility 0s var(--reveal);
+}
+
+[data-door="open"] .leaf {
+  transform: perspective(1600px) rotateY(-90deg);
+  transition: transform var(--reveal) ease-in-out;
 }
 
 .view {
@@ -93,8 +143,8 @@ button:focus-visible {
   padding: var(--matte);
   background: var(--wall);
   clip-path: inset(
-    calc((100% - var(--door-h)) / 2 + 2px)
-    calc((100% - var(--door-w)) / 2 + 2px)
+    calc((100% - var(--door-h)) / 2 + var(--casing))
+    calc((100% - var(--door-w)) / 2 + var(--casing))
   );
   transition: clip-path 520ms var(--glide);
 }
