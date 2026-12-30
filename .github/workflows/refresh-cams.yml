@@ -21,6 +21,8 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/refresh-cams.mjs
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - name: 바뀐 주소 커밋
         run: |
           git diff --quiet -- data/cams.json && exit 0

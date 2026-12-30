@@ -4,43 +4,55 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const CAMS_FILE = fileURLToPath(new URL('../data/cams.json', import.meta.url));
-const CONCURRENCY = 4;
+const API_ROOT = 'https://www.googleapis.com/youtube/v3';
+const API_KEY = process.env.YOUTUBE_API_KEY;
+const IDS_PER_CALL = 50;
+const SEARCH_RESULTS = 15;
 const ATTEMPTS = 2;
 const TIMEOUT_MS = 8000;
 const KEPT_WARNING_RATIO = 0.3;
-const HEADERS = {
-  'user-agent':
-    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  'accept-language': 'en-US,en;q=0.9',
-  cookie: 'SOCS=CAI',
-};
 
-const HELP = `data/cams.json 의 유튜브 라이브 ID를 점검하고, 끝난 방송만 새 ID로 바꿉니다.
+const HELP = `data/cams.json 의 유튜브 라이브 ID를 공식 YouTube Data API v3 로 점검하고, 끝난 방송만 새 ID로 바꿉니다.
 
-사용법: node scripts/refresh-cams.mjs [옵션]
+사용법: YOUTUBE_API_KEY=발급받은_키 node scripts/refresh-cams.mjs [옵션]
 
   --dry-run  점검만 하고 파일은 바꾸지 않습니다.
   --json     결과를 JSON으로 출력합니다.
-  --help     이 도움말을 보여줍니다.
+  --help     이 도움말을 보여줍니다. API 키 없이도 됩니다.
 
 캠마다 이렇게 처리합니다.
-  live      지금 ID가 방송 중이고 임베드도 됩니다. 그대로 둡니다.
+  live      지금 ID가 channelId 채널의 공개 방송이고 임베드도 됩니다. 그대로 둡니다.
   replaced  지금 방송이 끝나, 같은 채널에서 제목에 titleMatch 가 들어간 방송으로 바꿉니다.
-            영상 주인이 channelUrl 과 다르거나 목록에 이미 있는 영상은 쓰지 않습니다.
+            목록에 이미 있는 영상은 쓰지 않습니다.
   kept      확인에 실패했거나 쓸 수 있는 방송을 찾지 못했습니다. 기존 ID를 그대로 둡니다.
 
-요약의 failedCount 는 kept 중 일시 오류(네트워크, 차단, 해석 실패)로 확인하지 못한 캠 수입니다.
+요약의 failedCount 는 kept 중 일시 오류(네트워크, 서버 오류, 할당량 초과)로 확인하지 못한 캠 수입니다.
 kept 가 전체의 30% 이상이면 warning 을 채우고 stderr 에도 경고를 냅니다.
+
+API 사용량(무료 기본 한도)
+  videos.list  목록 점검에 ${IDS_PER_CALL}개당 1회, 끝난 캠마다 최대 1회. 하루 10,000유닛 중 1회에 1유닛을 씁니다.
+  search.list  끝난 캠마다 1회. 하루 100회까지 됩니다.
 
 종료 코드
   0  방송 중인 캠을 하나 이상 확인했습니다.
   1  하나도 확인하지 못했거나 실행에 실패했습니다. 파일은 바꾸지 않습니다.
-  2  옵션이 잘못됐습니다.`;
+  2  옵션이 잘못됐거나 YOUTUBE_API_KEY 가 없습니다.`;
+
+const KEY_GUIDE = `YOUTUBE_API_KEY 가 없어 실행하지 않았습니다.
+
+키 발급(무료)
+  1. https://console.cloud.google.com 에서 프로젝트를 만듭니다.
+  2. "API 및 서비스 > 라이브러리"에서 YouTube Data API v3 를 사용 설정합니다.
+  3. "API 및 서비스 > 사용자 인증 정보"에서 API 키를 만들고, 이 API만 쓰도록 제한합니다.
+
+키 설정
+  내 컴퓨터       YOUTUBE_API_KEY=발급받은_키 node scripts/refresh-cams.mjs --dry-run
+  GitHub Actions  저장소 Settings > Secrets and variables > Actions 에 YOUTUBE_API_KEY 로 등록`;
 
 async function request(url) {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      const response = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const response = await fetch(url, { headers: { 'x-goog-api-key': API_KEY }, signal: AbortSignal.timeout(TIMEOUT_MS) });
       return { status: response.status, body: await response.text() };
     } catch (error) {
       if (attempt === ATTEMPTS) throw error;
@@ -48,96 +60,92 @@ async function request(url) {
   }
 }
 
-const watchUrl = (videoId) => `https://www.youtube.com/watch?v=${videoId}`;
-
-async function fetchPage(url) {
-  const { status, body } = await request(url);
-  if (status !== 200) throw new Error(`HTTP ${status}`);
-  return body;
-}
-
-async function findOwner(videoId) {
-  const query = new URLSearchParams({ format: 'json', url: watchUrl(videoId) });
-  const { status, body } = await request(`https://www.youtube.com/oembed?${query}`);
-  if (status === 429 || status >= 500) throw new Error(`oEmbed HTTP ${status}`);
-  return status === 200 ? JSON.parse(body).author_url : null;
-}
-
-function parsePlayerResponse(html) {
-  const json = html.match(/var ytInitialPlayerResponse = (\{.*?\});(?:var |<\/script>)/s)?.[1];
-  return json ? JSON.parse(json) : null;
-}
-
-async function toLiveVideo({ videoDetails, microformat, playabilityStatus }) {
-  const status = playabilityStatus?.status;
-  if (!status) throw new Error('unreadable player response');
-  if (status === 'LOGIN_REQUIRED') throw new Error('YouTube asked to sign in');
-  if (status !== 'OK') return null;
-  const details = microformat?.playerMicroformatRenderer;
-  if (!videoDetails || !details) throw new Error('unreadable player response');
-  if (details.liveBroadcastDetails?.isLiveNow !== true) return null;
-  const ownerUrl = await findOwner(videoDetails.videoId);
-  return ownerUrl && { videoId: videoDetails.videoId, title: videoDetails.title, ownerUrl };
-}
-
-async function inspectVideo(videoId) {
-  const response = parsePlayerResponse(await fetchPage(watchUrl(videoId)));
-  if (!response) throw new Error('unreadable watch page');
-  const isPrivate = response.playabilityStatus?.status === 'LOGIN_REQUIRED' && !(await findOwner(videoId));
-  if (isPrivate) return null;
-  return toLiveVideo(response);
-}
-
-async function inspectFeatured(channelUrl) {
-  const response = parsePlayerResponse(await fetchPage(`${channelUrl}/live`));
-  return response && toLiveVideo(response);
-}
-
-async function listStreamIds(channelUrl) {
-  const body = await fetchPage(`${channelUrl}/streams`);
-  return [...new Set([...body.matchAll(/"(?:videoId|contentId)":"([\w-]{11})"/g)].map(([, id]) => id))];
-}
-
-async function findReplacement({ channelUrl, titleMatch }, usedIds) {
-  const claim = (video) => {
-    const accepted =
-      video &&
-      !usedIds.has(video.videoId) &&
-      video.ownerUrl.toLowerCase() === channelUrl.toLowerCase() &&
-      video.title.toLowerCase().includes(titleMatch.toLowerCase());
-    if (accepted) usedIds.add(video.videoId);
-    return accepted;
-  };
-  const featured = await inspectFeatured(channelUrl);
-  if (claim(featured)) return featured;
-  for (const id of await listStreamIds(channelUrl)) {
-    if (usedIds.has(id) || id === featured?.videoId) continue;
-    const video = await inspectVideo(id);
-    if (claim(video)) return video;
-  }
-  return null;
-}
-
-async function refresh(cam, usedIds) {
-  const result = { id: cam.id, videoId: cam.videoId };
+function readErrorReason(body) {
   try {
-    if (await inspectVideo(cam.videoId)) return { ...result, status: 'live' };
-    const replacement = await findReplacement(cam, usedIds);
-    if (!replacement) return { ...result, status: 'kept', failed: false, reason: 'no matching live stream' };
-    return { ...result, status: 'replaced', videoId: replacement.videoId, previousVideoId: cam.videoId };
-  } catch (error) {
-    return { ...result, status: 'kept', failed: true, reason: error.cause?.code ?? error.message };
+    return JSON.parse(body).error.errors[0].reason;
+  } catch {
+    return '';
   }
 }
 
-async function mapInParallel(items, worker) {
-  const results = [];
-  const queue = items.entries();
-  await Promise.all(
-    Array.from({ length: CONCURRENCY }, async () => {
-      for (const [index, item] of queue) results[index] = await worker(item);
-    }),
+async function callApi(resource, params) {
+  const { status, body } = await request(`${API_ROOT}/${resource}?${new URLSearchParams(params)}`);
+  if (status !== 200) throw new Error(`${resource} HTTP ${status} ${readErrorReason(body)}`.trim());
+  return JSON.parse(body).items;
+}
+
+async function fetchVideos(ids) {
+  const videos = new Map();
+  for (let start = 0; start < ids.length; start += IDS_PER_CALL) {
+    const batch = ids.slice(start, start + IDS_PER_CALL);
+    const items = await callApi('videos', { part: 'snippet,status,liveStreamingDetails', id: batch.join() });
+    for (const item of items) videos.set(item.id, item);
+  }
+  return videos;
+}
+
+async function searchLiveIds(channelId) {
+  const items = await callApi('search', {
+    part: 'snippet',
+    channelId,
+    eventType: 'live',
+    type: 'video',
+    maxResults: SEARCH_RESULTS,
+  });
+  return items.map((item) => item.id.videoId);
+}
+
+function isPlayable(video, { channelId }) {
+  return (
+    video?.status.embeddable === true &&
+    video.status.privacyStatus === 'public' &&
+    video.snippet.liveBroadcastContent === 'live' &&
+    Boolean(video.liveStreamingDetails?.actualStartTime) &&
+    !video.liveStreamingDetails.actualEndTime &&
+    video.snippet.channelId === channelId
   );
+}
+
+async function findReplacementId(cam, usedIds) {
+  const ids = (await searchLiveIds(cam.channelId)).filter((id) => !usedIds.has(id));
+  const videos = await fetchVideos(ids);
+  const hasTitle = (video) => video.snippet.title.toLowerCase().includes(cam.titleMatch.toLowerCase());
+  return ids.find((id) => isPlayable(videos.get(id), cam) && hasTitle(videos.get(id)));
+}
+
+const keepAfterError = ({ id, videoId }, error) => ({
+  id,
+  videoId,
+  status: 'kept',
+  failed: true,
+  reason: error.cause?.code ?? error.message,
+});
+
+async function replaceEnded(cam, usedIds) {
+  const { id, videoId } = cam;
+  try {
+    const replacementId = await findReplacementId(cam, usedIds);
+    if (!replacementId) return { id, videoId, status: 'kept', failed: false, reason: 'no matching live stream' };
+    usedIds.add(replacementId);
+    return { id, videoId: replacementId, status: 'replaced', previousVideoId: videoId };
+  } catch (error) {
+    return keepAfterError(cam, error);
+  }
+}
+
+async function refreshAll(cams) {
+  const usedIds = new Set(cams.map((cam) => cam.videoId));
+  let videos;
+  try {
+    videos = await fetchVideos([...usedIds]);
+  } catch (error) {
+    return cams.map((cam) => keepAfterError(cam, error));
+  }
+  const results = [];
+  for (const cam of cams) {
+    const { id, videoId } = cam;
+    results.push(isPlayable(videos.get(videoId), cam) ? { id, videoId, status: 'live' } : await replaceEnded(cam, usedIds));
+  }
   return results;
 }
 
@@ -168,9 +176,13 @@ if (options.help) {
   process.exit(0);
 }
 
+if (!API_KEY) {
+  console.error(KEY_GUIDE);
+  process.exit(2);
+}
+
 const cams = JSON.parse(await readFile(CAMS_FILE, 'utf8'));
-const usedIds = new Set(cams.map((cam) => cam.videoId));
-const results = await mapInParallel(cams, (cam) => refresh(cam, usedIds));
+const results = await refreshAll(cams);
 const count = (status) => results.filter((result) => result.status === status).length;
 const summary = {
   total: cams.length,
@@ -198,6 +210,6 @@ if (options.json) {
 
 if (warning) console.error(warning);
 if (summary.live + summary.replaced === 0) {
-  console.error('방송 중인 캠을 하나도 확인하지 못했습니다. 네트워크나 유튜브 차단 여부를 확인하세요. 기존 ID는 그대로입니다.');
+  console.error('방송 중인 캠을 하나도 확인하지 못했습니다. 위 사유를 보고 API 키, 할당량, 네트워크를 확인하세요. 기존 ID는 그대로입니다.');
   process.exitCode = 1;
 }

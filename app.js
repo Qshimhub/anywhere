@@ -13,7 +13,6 @@ const text = TEXT[language];
 const room = document.querySelector('.room');
 const view = document.querySelector('.view');
 const frame = document.querySelector('.frame');
-const stage = document.querySelector('.stage');
 const door = document.querySelector('.door');
 const closeButton = document.querySelector('.close');
 const place = document.querySelector('.place');
@@ -23,7 +22,7 @@ let cams = [];
 let current = null;
 let lastShown = null;
 let player = null;
-let stallTimer = 0;
+let nextTimer = 0;
 let failedRounds = 0;
 let needsGesture = false;
 let soundBlocked = false;
@@ -35,10 +34,7 @@ const retryDelay = (attempt) => Math.min(attempt * RETRY_STEP_MS, RETRY_MAX_MS);
 function setScene(scene) {
   room.dataset.scene = scene;
   frame.setAttribute('aria-busy', String(scene === 'loading'));
-}
-
-function rememberShown() {
-  if (isOpen() && isLive()) lastShown = current;
+  place.textContent = scene === 'live' ? text.place(current) : '';
 }
 
 function pickNext() {
@@ -54,19 +50,25 @@ function showNext() {
   current = next;
   needsGesture = false;
   setScene('loading');
-  player.mute();
+  if (soundBlocked) player.mute();
+  else player.unMute();
   player.loadVideoById(current.videoId);
   watchForStall();
 }
 
+function stopPlayback() {
+  player?.mute();
+  player?.stopVideo();
+}
+
 function restAfterFailedRound() {
-  clearTimeout(stallTimer);
+  clearTimeout(nextTimer);
   current = null;
   failed.clear();
   failedRounds += 1;
   setScene('loading');
   player.stopVideo();
-  setTimeout(showNext, retryDelay(failedRounds));
+  nextTimer = setTimeout(showNext, retryDelay(failedRounds));
 }
 
 function skipCurrent() {
@@ -75,14 +77,14 @@ function skipCurrent() {
 }
 
 function watchForStall() {
-  clearTimeout(stallTimer);
-  stallTimer = setTimeout(() => {
+  clearTimeout(nextTimer);
+  nextTimer = setTimeout(() => {
     if (!document.hidden && !needsGesture) skipCurrent();
   }, STALL_MS);
 }
 
 function waitForGesture() {
-  clearTimeout(stallTimer);
+  clearTimeout(nextTimer);
   needsGesture = true;
 }
 
@@ -102,18 +104,16 @@ function playWithoutSound() {
 }
 
 function onPlaying() {
-  clearTimeout(stallTimer);
+  clearTimeout(nextTimer);
   needsGesture = false;
   failedRounds = 0;
   if (failed.size >= cams.length - 1) failed.clear();
-  place.textContent = text.place(current);
+  lastShown = current;
   setScene('live');
-  rememberShown();
-  if (isOpen() && !soundBlocked) player.unMute();
 }
 
 function onPaused() {
-  if (isOpen() && isLive() && !document.hidden) playWithoutSound();
+  if (isLive() && !document.hidden) waitForGesture();
   else watchForStall();
 }
 
@@ -125,9 +125,9 @@ function onStateChange({ data: state }) {
   if (!needsGesture) watchForStall();
 }
 
-function onAutoplayBlocked() {
-  if (isOpen()) playWithoutSound();
-  else waitForGesture();
+function onStateChangeWhileClosed({ data: state }) {
+  const { PLAYING, BUFFERING } = YT.PlayerState;
+  if (state === PLAYING || state === BUFFERING) stopPlayback();
 }
 
 function forCurrentCam(handler) {
@@ -144,8 +144,7 @@ function openDoor() {
   door.inert = true;
   closeButton.focus({ preventScroll: true });
   soundBlocked = false;
-  rememberShown();
-  player?.unMute();
+  if (player) showNext();
 }
 
 function closeDoor() {
@@ -153,7 +152,11 @@ function closeDoor() {
   door.inert = false;
   view.inert = true;
   door.focus({ preventScroll: true });
-  if (current) showNext();
+  clearTimeout(nextTimer);
+  current = null;
+  needsGesture = false;
+  setScene('loading');
+  stopPlayback();
 }
 
 function loadYouTubeApi() {
@@ -177,13 +180,11 @@ async function loadCams() {
 function createPlayer() {
   return new Promise((resolve, reject) => {
     const mount = document.createElement('div');
-    stage.replaceChildren(mount);
+    frame.replaceChildren(mount);
     const instance = new YT.Player(mount, {
       width: '100%',
       height: '100%',
       playerVars: {
-        autoplay: 1,
-        mute: 1,
         controls: 0,
         playsinline: 1,
         rel: 0,
@@ -197,9 +198,9 @@ function createPlayer() {
           clearTimeout(readyTimer);
           resolve(instance);
         },
-        onStateChange: forCurrentCam(onStateChange),
+        onStateChange: (event) => (isOpen() ? forCurrentCam(onStateChange) : onStateChangeWhileClosed)(event),
         onError: forCurrentCam(skipCurrent),
-        onAutoplayBlocked: forCurrentCam(onAutoplayBlocked),
+        onAutoplayBlocked: forCurrentCam(playWithoutSound),
       },
     });
     const readyTimer = setTimeout(() => {
@@ -222,7 +223,7 @@ async function untilSuccess(task) {
 async function start() {
   [cams] = await Promise.all([untilSuccess(loadCams), untilSuccess(loadYouTubeApi)]);
   player = await untilSuccess(createPlayer);
-  showNext();
+  if (isOpen()) showNext();
 }
 
 document.documentElement.lang = language;
