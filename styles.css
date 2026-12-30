@@ -12,7 +12,8 @@
   --matte: 12px;
   --sill-gap: 8px;
   --sill-h: 44px;
-  --frame-w: min(100vw - 2 * var(--matte), (100dvh - 2 * var(--matte) - var(--sill-gap) - var(--sill-h)) * 16 / 9);
+  --player-min: 200px;
+  --frame-w: min(100%, max(var(--player-min), 100dvh - 2 * var(--matte) - var(--sill-gap) - var(--sill-h)) * 16 / 9);
   --reveal: 300ms;
   --door-h: min(76dvh, (100vw - 48px) * 17 / 9);
   --door-w: calc(var(--door-h) * 9 / 17);
@@ -64,7 +65,7 @@ button:focus-visible {
   height: var(--door-h);
   padding: var(--rebate);
   border: var(--casing) solid var(--pink-frame);
-  box-shadow: inset 0 0 0 calc(var(--rebate) + 1px) var(--pink-deep);
+  box-shadow: 0 0 0 1px var(--pink-deep), inset 0 0 0 calc(var(--rebate) + 1px) var(--pink-deep);
   transition: opacity 280ms ease-out, scale 280ms ease-out;
 }
 
@@ -141,6 +142,7 @@ button:focus-visible {
   flex-direction: column;
   gap: var(--sill-gap);
   padding: var(--matte);
+  overflow-y: auto;
   background: var(--wall);
   clip-path: inset(
     calc((100% - var(--door-h)) / 2 + var(--casing))
@@ -156,15 +158,15 @@ button:focus-visible {
 
 .stage {
   flex: 1;
-  min-height: 0;
+  min-height: var(--player-min);
   display: grid;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
 }
 
 .frame {
   width: var(--frame-w);
-  min-height: 200px;
+  min-height: var(--player-min);
   max-height: 100%;
   aspect-ratio: 16 / 9;
   background: var(--shade);
@@ -185,6 +187,7 @@ button:focus-visible {
 
 .sill {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: 16px;

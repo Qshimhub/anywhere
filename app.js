@@ -22,6 +22,7 @@ let cams = [];
 let current = null;
 let lastShown = null;
 let player = null;
+let preparing = null;
 let nextTimer = 0;
 let failedRounds = 0;
 let needsGesture = false;
@@ -133,7 +134,7 @@ function onStateChangeWhileClosed({ data: state }) {
 function forCurrentCam(handler) {
   return (event) => {
     const videoId = event.target.getVideoData?.()?.video_id;
-    if (!current || (videoId && videoId !== current.videoId)) return;
+    if (!current || !videoId || videoId !== current.videoId) return;
     handler(event);
   };
 }
@@ -145,6 +146,7 @@ function openDoor() {
   closeButton.focus({ preventScroll: true });
   soundBlocked = false;
   if (player) showNext();
+  else preparing ??= preparePlayer();
 }
 
 function closeDoor() {
@@ -160,11 +162,23 @@ function closeDoor() {
 }
 
 function loadYouTubeApi() {
+  if (window.YT?.Player) return Promise.resolve();
+  window.YT = undefined;
   return new Promise((resolve, reject) => {
-    window.onYouTubeIframeAPIReady = resolve;
     const script = document.createElement('script');
+    const giveUp = (reason) => {
+      clearTimeout(readyTimer);
+      script.remove();
+      document.getElementById('www-widgetapi-script')?.remove();
+      reject(new Error(reason));
+    };
+    const readyTimer = setTimeout(() => giveUp('YouTube API is not ready'), READY_MS);
+    window.onYouTubeIframeAPIReady = () => {
+      clearTimeout(readyTimer);
+      resolve();
+    };
     script.src = 'https://www.youtube.com/iframe_api';
-    script.onerror = reject;
+    script.onerror = () => giveUp('YouTube API failed to load');
     document.head.append(script);
   });
 }
@@ -211,21 +225,25 @@ function createPlayer() {
 }
 
 async function untilSuccess(task) {
+  let lastReason = null;
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await task();
-    } catch {
+    } catch (error) {
+      if (error.message !== lastReason) console.error(error);
+      lastReason = error.message;
       await new Promise((resolve) => setTimeout(resolve, retryDelay(attempt)));
     }
   }
 }
 
-async function start() {
-  [cams] = await Promise.all([untilSuccess(loadCams), untilSuccess(loadYouTubeApi)]);
+async function preparePlayer() {
+  [cams] = await Promise.all([camsLoaded, untilSuccess(loadYouTubeApi)]);
   player = await untilSuccess(createPlayer);
   if (isOpen()) showNext();
 }
 
+const camsLoaded = untilSuccess(loadCams);
 document.documentElement.lang = language;
 document.title = text.title;
 door.setAttribute('aria-label', text.open);
@@ -239,4 +257,3 @@ document.addEventListener('visibilitychange', () => {
   player.playVideo();
   watchForStall();
 });
-start();
