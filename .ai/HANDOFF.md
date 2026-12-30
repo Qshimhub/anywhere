@@ -1,38 +1,32 @@
 # 인수인계 노트
-마지막 작성: 2026-12-30, Claude (Opus 5.6)
+마지막 작성: 2026-12-30, Gemini (Neon High)
 
 ## 목표
-- `SPEC.md` 기준 어디로든문을 유튜브 정책에 맞춰 공개 배포할 수 있는 상태로 만든다.
+- `SPEC.md` 기준 어디로든문을 유튜브 정책에 맞춰 공개 배포 가능한 상태로 완성하고 GitHub에 푸시한다.
 
 ## 지금 상태
-- `C01-A`(플레이어 정책 준수), `C02-A`(공식 YouTube Data API v3 전환) 구현·검증·로컬 커밋 완료(`811c039`).
-- 시작 화면 분홍 문, `.gitignore`, `maxResults=50` 구현·검증·로컬 커밋 완료(`7f1cbf9`). 푸시·배포는 하지 않았다.
-- 실제 Google API 호출은 키가 없어 미검증이다. 모의 서버로만 확인했다.
-- 재검수 지적 `I01`~`I04`, `S03`~`S05` 수정·검증·로컬 커밋 완료(`90e8ae5`). 수정본에 대한 독립 재검수는 아직 없다.
+- `C01-A`(플레이어 정책 준수), `C02-A`(공식 YouTube Data API v3 전환), 분홍 어디로든문 디자인, `.gitignore`, 재검수 지적(`I01`~`I04`, `S03`~`S05`), Gemini Neon 최종 검수(`09-final-audit-2.md`) 모두 완료.
+- `https://github.com/Qshimhub/anywhere.git` (`main`) 푸시 단계 진행.
 
 ## 한 것
-- 플레이어 덮개·잘라내기·닫힌 상태 재생을 없앴고, 도시·나라 이름을 영상 아래로 옮겼다.
-- 갱신 스크립트에서 웹페이지 수집을 없앴고, 캠 30개에 `channelId`를 넣었다.
-- 먹색 문을 분홍 2단 패널 문과 둥근 금색 손잡이로 바꾸고 파비콘도 맞췄다. 문틀은 고정이고 문짝(`.leaf`)만 열린다.
-- 낮은 화면에서는 세로 스크롤을 허용하고, 유튜브 연결을 처음 문을 열 때로 미뤘다. API 준비에 20초 제한과 재시도를 넣었다.
-- 자세한 결과와 시험 내역: `.ai/exchange/05-policy-fix-result.md`, `.ai/exchange/06-pink-door-result.md`, `.ai/exchange/08-fix2-result.md`
+- 화면(`index.html`, `styles.css`, `app.js`): 100% 16:9 노출, 덮개 0개, 하단 `.sill` 명조 도시명·`'문 닫기'`, 최초 닫힌 화면 유튜브 요청 0건, 고정 분홍 문틀 + 2단 입체 패널 + 둥근 금색 손잡이 + 파비콘.
+- 갱신(`scripts/refresh-cams.mjs`, `.github/workflows/refresh-cams.yml`, `data/cams.json`): 공식 YouTube Data API v3, `maxResults=50`, 30개 `channelId`, 더블린 `Dublin, Ireland`, 30% 이상 실패 경고, 원자적 저장.
+- 검수·수정: Claude Opus 5.6 High ↔ GPT 6.3 Astra Medium 2회전 → Gemini Neon High 최종 검수 통과.
+- `.gitignore`: `.env`, `.env.*`, `.DS_Store`, `*.tmp`.
 
 ## 다음 할 일
-1. 사용자: 로컬(`python3 -m http.server 8787` → `http://localhost:8787`)에서 써 보고 불편한 점을 알려준다. iPhone·Android에서 첫 번째 문 열기부터 소리가 나는지도 확인한다.
-2. 사용자: `YOUTUBE_API_KEY`를 발급받는다(방법은 키 없이 `node scripts/refresh-cams.mjs`를 실행하면 나온다). 그다음 `--dry-run`으로 실제 API를 확인한다.
-3. 사용자: 공개할 때 쓸 서비스 이름을 정한다. 분홍 문에 "어디로든문 / Anywhere Door"라는 이름이 합쳐지면 도라에몽을 바로 떠올리게 해 권리 문제가 생길 수 있다(추정, 법률 확인 안 함).
-4. 저장소 공개·푸시·배포는 사용자 승인 후 진행하고, GitHub 시크릿에 `YOUTUBE_API_KEY`를 등록한 뒤 워크플로를 수동으로 한 번 실행해 본다.
+1. GitHub 저장소 `Actions` 탭에서 `라이브 캠 주소 갱신` → `Run workflow`를 1회 실행해 `YOUTUBE_API_KEY` 시크릿 및 실제 API 응답을 검증한다.
+2. 로컬(`python3 -m http.server 8787`) 또는 GitHub Pages/Cloudflare Pages에서 PC·iPhone·Android·Safari·Firefox로 직접 써 보고, 특히 첫 문 열기 시 iPhone 소리 여부를 확인한다.
+3. 공개 홍보 전 서비스 이름(`어디로든문 / Anywhere Door`) 변경 여부를 결정한다.
 
 ## 건드린 파일
 - `.gitignore`, `index.html`, `styles.css`, `app.js`, `data/cams.json`, `scripts/refresh-cams.mjs`, `.github/workflows/refresh-cams.yml`, `SPEC.md`, `AGENTS.md`, `.ai/`
 
 ## 결정한 것과 이유
-- 확정 시안: 02번 에디토리얼 갤러리 + 02번 갤러리 잉크. 시작 화면의 문만 분홍 문으로 바꿨다. `C01-A`, `C02-A`도 사용자가 확정했다.
-- `--player-min: 200px`: 유튜브 최소 크기 규칙이다. 지우면 폭 372px 미만 화면에서 위반한다.
-- 유튜브는 처음 문을 열 때 연결한다: 시작 화면의 유튜브 요청을 0건으로 만들기 위해서다. 대신 첫 재생이 1초쯤 늦다.
-- `loadYouTubeApi()`의 `window.YT = undefined`: 유튜브 로더는 `YT.loading`이 켜져 있으면 본체를 다시 받지 않는다. 지우면 재시도가 복구되지 않는다.
-- 여는 연출 300ms: 문이 플레이어를 덮는 순간을 없애면서 재생보다 늦지 않게 하려는 값이다.
-- 재생 중 일시정지는 사용자가 누른 것으로 보고 그대로 둔다. 소리 차단은 `onAutoplayBlocked`로 구분한다.
+- `C01-A`: 플레이어 가시 100%, 덮개 0개, 최초 닫힌 화면 유튜브 요청 0건(지연 초기화).
+- `C02-A`: HTML 수집 제거, 공식 YouTube Data API v3(`x-goog-api-key`, `maxResults=50`).
+- 시작 화면 분홍 문(고정 문틀 + 2단 패널 + 둥근 금색 손잡이, 외곽 1px `#B84D6F` 대비 4.41:1). 캐릭터·로고 없음.
+- `app.js`의 `soundBlocked`, `onPaused`의 `isLive()` 조건, `loadYouTubeApi`의 `window.YT` 초기화, `forCurrentCam`의 빈 ID 차단 유지.
 
 ## 막힌 것 / 물어볼 것
-- 실제 API 검증은 사용자의 키 발급을 기다린다.
+- 실제 `YOUTUBE_API_KEY` 실행 결과 및 iPhone 실기기 소리 확인 대기.
