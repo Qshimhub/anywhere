@@ -1,0 +1,302 @@
+[
+  {
+    "id": "venice",
+    "cityKo": "베네치아",
+    "countryKo": "이탈리아",
+    "cityEn": "Venice",
+    "countryEn": "Italy",
+    "channelUrl": "https://www.youtube.com/@iloveyouvenice",
+    "titleMatch": "Rialto Bridge",
+    "videoId": "nviU2HYj-Jc"
+  },
+  {
+    "id": "kawaguchiko",
+    "cityKo": "가와구치코",
+    "countryKo": "일본",
+    "cityEn": "Kawaguchiko",
+    "countryEn": "Japan",
+    "channelUrl": "https://www.youtube.com/@KawaguchikoTV",
+    "titleMatch": "Oishi Park",
+    "videoId": "bdUbACCWmoY"
+  },
+  {
+    "id": "tokyo",
+    "cityKo": "도쿄",
+    "countryKo": "일본",
+    "cityEn": "Tokyo",
+    "countryEn": "Japan",
+    "channelUrl": "https://www.youtube.com/@FNNnewsCH",
+    "titleMatch": "Shibuya Scramble",
+    "videoId": "dfVK7ld38Ys"
+  },
+  {
+    "id": "seoul",
+    "cityKo": "서울",
+    "countryKo": "대한민국",
+    "cityEn": "Seoul",
+    "countryEn": "South Korea",
+    "channelUrl": "https://www.youtube.com/@riverworker",
+    "titleMatch": "SEOUL LIVE",
+    "videoId": "vk5BHoDxXf0"
+  },
+  {
+    "id": "busan",
+    "cityKo": "부산",
+    "countryKo": "대한민국",
+    "cityEn": "Busan",
+    "countryEn": "South Korea",
+    "channelUrl": "https://www.youtube.com/@gwangan_bridge",
+    "titleMatch": "BUSAN LIVE CAM",
+    "videoId": "m_EmGDe_P84"
+  },
+  {
+    "id": "london",
+    "cityKo": "런던",
+    "countryKo": "영국",
+    "cityEn": "London",
+    "countryEn": "United Kingdom",
+    "channelUrl": "https://www.youtube.com/@BeachLifeCams",
+    "titleMatch": "London Bridge",
+    "videoId": "P-NlDyi02LM"
+  },
+  {
+    "id": "amsterdam",
+    "cityKo": "암스테르담",
+    "countryKo": "네덜란드",
+    "cityEn": "Amsterdam",
+    "countryEn": "Netherlands",
+    "channelUrl": "https://www.youtube.com/@Now4Rent",
+    "titleMatch": "Amsterdam De Dam",
+    "videoId": "Gd9d4q6WvUY"
+  },
+  {
+    "id": "istanbul",
+    "cityKo": "이스탄불",
+    "countryKo": "튀르키예",
+    "cityEn": "Istanbul",
+    "countryEn": "Türkiye",
+    "channelUrl": "https://www.youtube.com/@Towertotowerlive",
+    "titleMatch": "Istanbul",
+    "videoId": "mrSFjdir0cM"
+  },
+  {
+    "id": "rio-de-janeiro",
+    "cityKo": "리우데자네이루",
+    "countryKo": "브라질",
+    "cityEn": "Rio de Janeiro",
+    "countryEn": "Brazil",
+    "channelUrl": "https://www.youtube.com/@homesinrio3840",
+    "titleMatch": "Copacabana",
+    "videoId": "1wHvXwpc1Kk"
+  },
+  {
+    "id": "hong-kong",
+    "cityKo": "홍콩",
+    "countryKo": "중국",
+    "cityEn": "Hong Kong",
+    "countryEn": "China",
+    "channelUrl": "https://www.youtube.com/@shunshunlee",
+    "titleMatch": "Victoria Harbour",
+    "videoId": "Bv-X2q04Ryc"
+  },
+  {
+    "id": "sydney",
+    "cityKo": "시드니",
+    "countryKo": "호주",
+    "cityEn": "Sydney",
+    "countryEn": "Australia",
+    "channelUrl": "https://www.youtube.com/@webcamsydney",
+    "titleMatch": "WebcamSydney",
+    "videoId": "5uZa3-RMFos"
+  },
+  {
+    "id": "koh-samui",
+    "cityKo": "코사무이",
+    "countryKo": "태국",
+    "cityEn": "Ko Samui",
+    "countryEn": "Thailand",
+    "channelUrl": "https://www.youtube.com/@TheRealSamuiWebcam",
+    "titleMatch": "Crystal Bay",
+    "videoId": "aoVBpEaz_ew"
+  },
+  {
+    "id": "chyulu-hills",
+    "cityKo": "출루 힐스",
+    "countryKo": "케냐",
+    "cityEn": "Chyulu Hills",
+    "countryEn": "Kenya",
+    "channelUrl": "https://www.youtube.com/@Africamvideos",
+    "titleMatch": "ol Donyo",
+    "videoId": "XsOU8JnEpNM"
+  },
+  {
+    "id": "namib-desert",
+    "cityKo": "나미브 사막",
+    "countryKo": "나미비아",
+    "cityEn": "Namib Desert",
+    "countryEn": "Namibia",
+    "channelUrl": "https://www.youtube.com/@NamibiaCam",
+    "titleMatch": "Namib Desert",
+    "videoId": "ydYDqZQpim8"
+  },
+  {
+    "id": "new-orleans",
+    "cityKo": "뉴올리언스",
+    "countryKo": "미국",
+    "cityEn": "New Orleans",
+    "countryEn": "United States",
+    "channelUrl": "https://www.youtube.com/@earthcam",
+    "titleMatch": "New Orleans",
+    "videoId": "xqdukYhcGEU"
+  },
+  {
+    "id": "rovaniemi",
+    "cityKo": "로바니에미",
+    "countryKo": "핀란드",
+    "cityEn": "Rovaniemi",
+    "countryEn": "Finland",
+    "channelUrl": "https://www.youtube.com/@CityofRovaniemi",
+    "titleMatch": "Santa Claus Village",
+    "videoId": "LfY3ThzoXlw"
+  },
+  {
+    "id": "tromso",
+    "cityKo": "트롬쇠",
+    "countryKo": "노르웨이",
+    "cityEn": "Tromsø",
+    "countryEn": "Norway",
+    "channelUrl": "https://www.youtube.com/@VervetTroms",
+    "titleMatch": "Vervet Live",
+    "videoId": "3y7_fkAzzps"
+  },
+  {
+    "id": "khumbu",
+    "cityKo": "쿰부",
+    "countryKo": "네팔",
+    "cityEn": "Khumbu",
+    "countryEn": "Nepal",
+    "channelUrl": "https://www.youtube.com/@afartv",
+    "titleMatch": "Mount Everest",
+    "videoId": "qpI4A3nlfhQ"
+  },
+  {
+    "id": "alotenango",
+    "cityKo": "알로테낭고",
+    "countryKo": "과테말라",
+    "cityEn": "Alotenango",
+    "countryEn": "Guatemala",
+    "channelUrl": "https://www.youtube.com/@afartv",
+    "titleMatch": "Fuego Volcano",
+    "videoId": "slgJZXVK8mg"
+  },
+  {
+    "id": "lucerne",
+    "cityKo": "루체른",
+    "countryKo": "스위스",
+    "cityEn": "Lucerne",
+    "countryEn": "Switzerland",
+    "channelUrl": "https://www.youtube.com/@Tele1AG",
+    "titleMatch": "Luzern",
+    "videoId": "QIt1FaDMnQc"
+  },
+  {
+    "id": "dublin",
+    "cityKo": "더블린",
+    "countryKo": "아일랜드",
+    "cityEn": "Dublin",
+    "countryEn": "Ireland",
+    "channelUrl": "https://www.youtube.com/@earthcam",
+    "titleMatch": "Dublin",
+    "videoId": "3nyPER2kzqk"
+  },
+  {
+    "id": "cape-town",
+    "cityKo": "케이프타운",
+    "countryKo": "남아프리카공화국",
+    "cityEn": "Cape Town",
+    "countryEn": "South Africa",
+    "channelUrl": "https://www.youtube.com/@VanillaISP",
+    "titleMatch": "Sea Point",
+    "videoId": "4Zu64CmAjMo"
+  },
+  {
+    "id": "wellington",
+    "cityKo": "웰링턴",
+    "countryKo": "뉴질랜드",
+    "cityEn": "Wellington",
+    "countryEn": "New Zealand",
+    "channelUrl": "https://www.youtube.com/@wlgwetaworker",
+    "titleMatch": "Wellington",
+    "videoId": "AajdfhglWd8"
+  },
+  {
+    "id": "auckland",
+    "cityKo": "오클랜드",
+    "countryKo": "뉴질랜드",
+    "cityEn": "Auckland",
+    "countryEn": "New Zealand",
+    "channelUrl": "https://www.youtube.com/@aucklandviaduct",
+    "titleMatch": "Auckland",
+    "videoId": "wVtzYZkjQS8"
+  },
+  {
+    "id": "taipei",
+    "cityKo": "타이베이",
+    "countryKo": "대만",
+    "cityEn": "Taipei",
+    "countryEn": "Taiwan",
+    "channelUrl": "https://www.youtube.com/@taipeitravelofficial",
+    "titleMatch": "象山",
+    "videoId": "z_fY1pj1VBw"
+  },
+  {
+    "id": "niagara-falls",
+    "cityKo": "나이아가라폴스",
+    "countryKo": "캐나다",
+    "cityEn": "Niagara Falls",
+    "countryEn": "Canada",
+    "channelUrl": "https://www.youtube.com/@niagarafallslive1566",
+    "titleMatch": "Niagara Falls",
+    "videoId": "7gBzLGlJnwk"
+  },
+  {
+    "id": "honolulu",
+    "cityKo": "호놀룰루",
+    "countryKo": "미국",
+    "cityEn": "Honolulu",
+    "countryEn": "United States",
+    "channelUrl": "https://www.youtube.com/@ozolio_live",
+    "titleMatch": "Waikiki Beach",
+    "videoId": "YN_hKunSIg0"
+  },
+  {
+    "id": "new-york",
+    "cityKo": "뉴욕",
+    "countryKo": "미국",
+    "cityEn": "New York",
+    "countryEn": "United States",
+    "channelUrl": "https://www.youtube.com/@earthcam",
+    "titleMatch": "Brooklyn Bridge",
+    "videoId": "tErYxn2UM5Y"
+  },
+  {
+    "id": "ilulissat",
+    "cityKo": "일룰리사트",
+    "countryKo": "그린란드",
+    "cityEn": "Ilulissat",
+    "countryEn": "Greenland",
+    "channelUrl": "https://www.youtube.com/@afartv",
+    "titleMatch": "Ilulissat",
+    "videoId": "VVa_nZtUofE"
+  },
+  {
+    "id": "la-serena",
+    "cityKo": "라세레나",
+    "countryKo": "칠레",
+    "cityEn": "La Serena",
+    "countryEn": "Chile",
+    "channelUrl": "https://www.youtube.com/@LaSerenaDrone",
+    "titleMatch": "La Serena",
+    "videoId": "NrBYYNV-_Nc"
+  }
+]

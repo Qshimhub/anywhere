@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>어디로든문 — 시안 비교</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0E0E0E;
+    --surface: #141414;
+    --surface-2: #1C1C1C;
+    --line: #2A2A2A;
+    --line-strong: #3E3E3E;
+    --text: #F5F4F0;
+    --muted: #9E9B93;
+    --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    --font-serif: "Instrument Serif", "Noto Serif KR", Georgia, serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sq: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  /* ── Comparison Page Top Toolbar (NOT part of product UI) ── */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #141414;
+    border-bottom: 1px solid var(--line);
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .topbar-title h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .topbar-title span {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--line-strong);
+    background: #0E0E0E;
+  }
+  .seg button {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    border-right: 1px solid var(--line);
+    transition: background 140ms ease, color 140ms ease;
+    white-space: nowrap;
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] {
+    background: var(--text);
+    color: #141414;
+    font-weight: 700;
+  }
+  .seg button:hover:not([aria-pressed="true"]) {
+    color: var(--text);
+    background: #1C1C1C;
+  }
+
+  /* ── Layout Shell (Material 3 widths) ── */
+  main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .section-head .meta {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .section-gap { margin-top: 64px; }
+
+  /* ── Screen Direction Cards ── */
+  .screen-list {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+  .screen-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 16px;
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: #141414;
+    background: var(--text);
+    padding: 2px 8px;
+    letter-spacing: 0.04em;
+  }
+  .card-title h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .card-tags {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  body[data-mode="closed"] .stage-grid,
+  body[data-mode="open"] .stage-grid {
+    grid-template-columns: 1fr;
+  }
+  body[data-mode="closed"] .stage-slot.is-open-slot { display: none; }
+  body[data-mode="open"] .stage-slot.is-closed-slot { display: none; }
+
+  .stage-slot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .slot-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Viewport Frame */
+  .viewport {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    background: #111;
+    user-select: none;
+  }
+  body[data-aspect="mobile"] .stage-grid {
+    justify-items: center;
+  }
+  body[data-aspect="mobile"] .stage-slot {
+    width: min(100%, 300px);
+  }
+  body[data-aspect="mobile"] .viewport {
+    aspect-ratio: 9 / 16;
+  }
+
+  /* ── Shared Scenic Live Backdrop ── */
+  .scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .scene svg.art {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .scene-drift {
+    transform-origin: center;
+    animation: gentleDrift 18s ease-in-out infinite alternate;
+  }
+  .mist-drift {
+    animation: mistSlide 22s linear infinite alternate;
+  }
+  .water-shimmer {
+    animation: shimmer 5s ease-in-out infinite alternate;
+  }
+  @keyframes gentleDrift {
+    from { transform: scale(1.01) translateX(-0.6%); }
+    to   { transform: scale(1.03) translateX(0.6%); }
+  }
+  @keyframes mistSlide {
+    from { transform: translateX(-18px); opacity: 0.42; }
+    to   { transform: translateX(18px); opacity: 0.68; }
+  }
+  @keyframes shimmer {
+    from { opacity: 0.45; transform: scaleX(0.96); }
+    to   { opacity: 0.9; transform: scaleX(1.04); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene-drift, .mist-drift, .water-shimmer,
+    .vp-door-layer, .d1-frame, .d2-door, .d3-leaf, .d5-door-box {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  /* Interactive Layering inside any viewport */
+  .vp-door-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    cursor: pointer;
+    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), visibility 420ms;
+  }
+  .viewport.is-opened .vp-door-layer {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .vp-open-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+
+  /* Close button baseline (44px+ touch target) */
+  .close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    transition: background 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  }
+
+  /* Subtle readability scrims */
+  .scrim-bottom {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 42%;
+    background: linear-gradient(to top, rgba(10,10,10,0.78) 0%, rgba(10,10,10,0.28) 55%, rgba(10,10,10,0) 100%);
+    pointer-events: none;
+  }
+  .scrim-top {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 32%;
+    background: linear-gradient(to bottom, rgba(10,10,10,0.62) 0%, rgba(10,10,10,0) 100%);
+    pointer-events: none;
+  }
+
+  /* ════════════════════════════════════════════
+     01 · MONOLITH FRAME (Dark · Sharp 0px)
+     Closed: ONLY tall 1px door frame + pull-bar
+     Open: Fullscreen + city name + 1 Close btn
+     ════════════════════════════════════════════ */
+  .d1-closed {
+    width: 100%;
+    height: 100%;
+    background: #141414;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .d1-frame {
+    position: relative;
+    height: 78%;
+    aspect-ratio: 9 / 17;
+    border: 1px solid #F5F4F0;
+    background: #181818;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 16%;
+    transition: box-shadow 260ms ease, transform 260ms ease;
+  }
+  .d1-frame::after {
+    content: "";
+    position: absolute;
+    inset: -1px -1px -1px auto;
+    width: 2px;
+    background: rgba(245,244,240,0.38);
+    transition: width 260ms ease, background 260ms ease;
+  }
+  .d1-closed:hover .d1-frame {
+    box-shadow: inset -10px 0 24px rgba(245,244,240,0.16);
+  }
+  .d1-closed:hover .d1-frame::after {
+    width: 5px;
+    background: rgba(245,244,240,0.92);
+  }
+  .d1-pull {
+    width: 2px;
+    height: 22%;
+    background: #F5F4F0;
+  }
+  .d1-open-ui {
+    position: absolute;
+    inset: auto 20px 20px 20px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 3;
+  }
+  .d1-place {
+    margin: 0;
+    font-size: clamp(18px, 2.2vw, 24px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: #F5F4F0;
+    line-height: 1.15;
+  }
+  .d1-close {
+    border: 1px solid #F5F4F0;
+    background: rgba(20,20,20,0.82);
+    color: #F5F4F0;
+  }
+  .d1-close:hover {
+    background: #F5F4F0;
+    color: #141414;
+  }
+  body[data-aspect="mobile"] .d1-open-ui {
+    inset: auto 16px 16px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  body[data-aspect="mobile"] .d1-close {
+    width: 100%;
+  }
+
+  /* ════════════════════════════════════════════
+     02 · EDITORIAL GALLERY (Light · Framed · Serif)
+     Closed: ONLY solid ink-black door on off-white
+     Open: 12px gallery matte + serif city + 1 Close btn
+     ════════════════════════════════════════════ */
+  .d2-closed {
+    width: 100%;
+    height: 100%;
+    background: #F5F4F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .d2-door {
+    height: 76%;
+    aspect-ratio: 9 / 17;
+    background: #141414;
+    position: relative;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .d2-closed:hover .d2-door {
+    transform: scale(1.02);
+  }
+  .d2-knob {
+    position: absolute;
+    right: 15%;
+    top: 52%;
+    width: 7px;
+    height: 7px;
+    background: #F5F4F0;
+  }
+  .d2-open-wrap {
+    width: 100%;
+    height: 100%;
+    background: #F5F4F0;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .d2-art-box {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: #141414;
+  }
+  .d2-open-place {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 3;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 2.3vw, 26px);
+    color: #F5F4F0;
+    line-height: 1.1;
+    margin: 0;
+  }
+  .d2-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 44px;
+  }
+  .d2-close {
+    color: #141414;
+    border-bottom: 1.5px solid #141414;
+    padding: 0 4px;
+    min-height: 36px;
+  }
+  .d2-close:hover { opacity: 0.6; }
+  body[data-aspect="mobile"] .d2-open-wrap { padding: 8px; gap: 4px; }
+
+  /* ════════════════════════════════════════════
+     03 · SLIT CINEMA (Double Door · Zero Overlay)
+     Closed: ONLY vertical double door with razor light slit
+     Open: 100% pure scenery + 44px bottom bar (city | Close)
+     ════════════════════════════════════════════ */
+  .d3-closed {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+    background: #141414;
+  }
+  .d3-peek {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .d3-leaf {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(50% - 4px);
+    background: #18181A;
+    z-index: 2;
+    transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .d3-leaf-l {
+    left: 0;
+    border-right: 1px solid rgba(245,244,240,0.42);
+  }
+  .d3-leaf-r {
+    right: 0;
+    border-left: 1px solid rgba(245,244,240,0.42);
+  }
+  .d3-closed:hover .d3-leaf-l { transform: translateX(-20px); }
+  .d3-closed:hover .d3-leaf-r { transform: translateX(20px); }
+  .viewport.is-opened .d3-leaf-l { transform: translateX(-102%); }
+  .viewport.is-opened .d3-leaf-r { transform: translateX(102%); }
+  .d3-open-wrap {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #141414;
+  }
+  .d3-screen {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .d3-bar {
+    height: 44px;
+    flex-shrink: 0;
+    background: #141414;
+    border-top: 1px solid #2C2C2E;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+  }
+  .d3-place {
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #F5F4F0;
+    letter-spacing: -0.01em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .d3-close {
+    border-left: 1px solid #2C2C2E;
+    background: #F5F4F0;
+    color: #141414;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 0 20px;
+  }
+  .d3-close:hover { background: #E2E0D8; }
+
+  /* ════════════════════════════════════════════
+     04 · SPLIT DOOR (Asymmetric · Squircle Dock)
+     Closed: ONLY full-bleed dark slate architectural door panels
+     Open: Fullscreen + single compact bottom-right squircle dock
+     ════════════════════════════════════════════ */
+  .d4-closed {
+    width: 100%;
+    height: 100%;
+    background: #111316;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    padding: 20px;
+    gap: 12px;
+    position: relative;
+  }
+  .d4-closed span {
+    border: 1px solid #262C36;
+    background: #14181F;
+    display: block;
+    transition: border-color 220ms ease;
+  }
+  .d4-closed:hover span {
+    border-color: #465163;
+  }
+  .d4-handle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 6px;
+    height: 48px;
+    border-radius: 3px;
+    background: #D8DEE9;
+    transition: height 200ms ease;
+  }
+  .d4-closed:hover .d4-handle { height: 60px; }
+  .d4-dock {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    z-index: 3;
+    background: rgba(20, 24, 31, 0.92);
+    border: 1px solid rgba(216, 222, 233, 0.28);
+    border-radius: var(--sq);
+    padding: 6px 6px 6px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-width: calc(100% - 32px);
+  }
+  .d4-dock-place {
+    font-size: 13px;
+    font-weight: 700;
+    color: #F5F4F0;
+    white-space: nowrap;
+  }
+  .d4-close {
+    border-radius: 7px;
+    background: #F5F4F0;
+    color: #14181F;
+    min-height: 36px;
+    padding: 0 16px;
+    font-size: 12px;
+  }
+  .d4-close:hover { background: #D8DEE9; }
+  body[data-aspect="mobile"] .d4-dock {
+    left: 16px;
+    right: 16px;
+    justify-content: space-between;
+  }
+
+  /* ════════════════════════════════════════════
+     05 · SWISS APERTURE (Grid · Vermilion Dot)
+     Closed: ONLY Swiss 1px hairline grid + black door + red dot
+     Open: Viewfinder ticks + city top-left + 1 bottom-center Close btn
+     ════════════════════════════════════════════ */
+  .d5-closed {
+    width: 100%;
+    height: 100%;
+    background: #F2EFE9;
+    display: grid;
+    grid-template-columns: 1fr 1.6fr 1fr;
+    grid-template-rows: 1fr 4fr 1fr;
+  }
+  .d5-cell {
+    border-right: 1px solid rgba(20,20,20,0.16);
+    border-bottom: 1px solid rgba(20,20,20,0.16);
+  }
+  .d5-cell:nth-child(3n) { border-right: 0; }
+  .d5-cell:nth-child(n+7) { border-bottom: 0; }
+  .d5-door-box {
+    background: #141414;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transition: background 200ms ease;
+  }
+  .d5-closed:hover .d5-door-box { background: #1F1F1F; }
+  .d5-dot {
+    position: absolute;
+    right: 18%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #B83B2A;
+  }
+  .d5-ticks {
+    position: absolute;
+    inset: 14px;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .d5-ticks i {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-color: rgba(242,239,233,0.84);
+    border-style: solid;
+    border-width: 0;
+  }
+  .d5-ticks .tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+  .d5-ticks .tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+  .d5-ticks .bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+  .d5-ticks .br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+  .d5-place {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    z-index: 3;
+    font-size: clamp(17px, 2vw, 22px);
+    font-weight: 700;
+    color: #F2EFE9;
+    letter-spacing: -0.025em;
+    margin: 0;
+  }
+  .d5-close {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 3;
+    background: #B83B2A;
+    color: #F2EFE9;
+    border: 1px solid #F2EFE9;
+    padding: 0 28px;
+  }
+  .d5-close:hover { background: #9E3021; }
+  body[data-aspect="mobile"] .d5-close {
+    left: 16px;
+    right: 16px;
+    transform: none;
+  }
+
+  /* ════════════════════════════════════════════
+     SECTION 2 · 10 DOOR MARK / COLOR TILES
+     ════════════════════════════════════════════ */
+  .brand-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .brand-tile {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .brand-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand-id {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .brand-id h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .brand-stage {
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .logo-box {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .logo-box svg {
+    width: 52px;
+    height: 52px;
+  }
+  .brand-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+  .sample-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 8px 8px 14px;
+    border: 1px solid;
+  }
+  .sample-city {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+  .sample-close {
+    min-height: 34px;
+    padding: 0 14px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .swatch-bar {
+    display: grid;
+    grid-template-columns: 6fr 3fr 1fr;
+    height: 24px;
+    border: 1px solid var(--line-strong);
+    overflow: hidden;
+  }
+  .hex-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .hex-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hex-dot {
+    width: 10px;
+    height: 10px;
+    border: 1px solid rgba(255,255,255,0.22);
+    display: inline-block;
+  }
+
+  /* ── Responsive Breakpoints (Material 3) ── */
+  @media (max-width: 1024px) {
+    .brand-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 839px) {
+    .stage-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 599px) {
+    .topbar { padding: 12px 16px; }
+    main { padding: 20px 16px 48px; }
+    .brand-stage { grid-template-columns: 84px 1fr; gap: 12px; }
+    .sample-bar { padding: 8px 8px 8px 10px; gap: 8px; }
+  }
+</style>
+</head>
+<body data-mode="both" data-aspect="desktop" data-lang="ko">
+
+<header class="topbar">
+  <div class="topbar-title">
+    <h1 data-ko="시안 비교" data-en="Design Directions">시안 비교</h1>
+    <span>5 SCREENS · 10 MARKS &amp; PALETTES</span>
+  </div>
+  <div class="controls" role="group" aria-label="보기 설정">
+    <div class="seg" role="group" aria-label="상태">
+      <button type="button" data-set-mode="both" aria-pressed="true" data-ko="둘 다" data-en="Both">둘 다</button>
+      <button type="button" data-set-mode="closed" aria-pressed="false" data-ko="닫힌 문" data-en="Closed">닫힌 문</button>
+      <button type="button" data-set-mode="open" aria-pressed="false" data-ko="열린 화면" data-en="Open">열린 화면</button>
+    </div>
+    <div class="seg" role="group" aria-label="화면 비율">
+      <button type="button" data-set-aspect="desktop" aria-pressed="true">PC 16:9</button>
+      <button type="button" data-set-aspect="mobile" aria-pressed="false" data-ko="모바일 9:16" data-en="Mobile 9:16">모바일 9:16</button>
+    </div>
+    <div class="seg" role="group" aria-label="언어">
+      <button type="button" data-set-lang="ko" aria-pressed="true">한국어</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ═════════ SECTION 1: 5 SCREENS ═════════ -->
+  <section aria-labelledby="sec-screens">
+    <div class="section-head">
+      <h2 id="sec-screens" data-ko="화면 방향 5개" data-en="5 Screen Directions">화면 방향 5개</h2>
+      <div class="meta" data-ko="문 클릭 → 랜덤 풍경 · 문 닫기 → 다시 열면 다른 풍경" data-en="Click door → random view · Close → reopen for another">문 클릭 → 랜덤 풍경 · 문 닫기 → 다시 열면 다른 풍경</div>
+    </div>
+
+    <div class="screen-list">
+
+      <!-- ── 01 MONOLITH FRAME ── -->
+      <article class="screen-card">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="num">01</span>
+            <h3 data-ko="모놀리스 프레임" data-en="Monolith Frame">모놀리스 프레임</h3>
+          </div>
+          <div class="card-tags">DARK · SHARP 0px · PRETENDARD</div>
+        </div>
+        <div class="stage-grid">
+          <div class="stage-slot is-closed-slot">
+            <div class="slot-label"><span>CLOSED</span><span data-ko="문만 있음 · 눌러서 열기" data-en="Door only · Click to open">문만 있음 · 눌러서 열기</span></div>
+            <div class="viewport" data-interactive="true" data-current-scene="zurich">
+              <div class="vp-open-layer" data-scene="zurich"></div>
+              <div class="scrim-bottom"></div>
+              <div class="d1-open-ui">
+                <p class="d1-place" data-place data-ko="취리히, 스위스" data-en="Zürich, Switzerland">취리히, 스위스</p>
+                <button type="button" class="close-btn d1-close" data-close data-ko="문 닫기" data-en="Close">문 닫기</button>
+              </div>
+              <div class="vp-door-layer d1-closed" role="button" tabindex="0" aria-label="문 열기">
+                <div class="d1-frame"><span class="d1-pull"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-slot is-open-slot">
+            <div class="slot-label"><span>OPEN</span><span data-ko="전체화면 · 하단 좌/우" data-en="Full-bleed · Bottom split">전체화면 · 하단 좌/우</span></div>
+            <div class="viewport is-opened" data-current-scene="zurich">
+              <div class="vp-open-layer" data-scene="zurich"></div>
+              <div class="scrim-bottom"></div>
+              <div class="d1-open-ui">
+                <p class="d1-place" data-place data-ko="취리히, 스위스" data-en="Zürich, Switzerland">취리히, 스위스</p>
+                <button type="button" class="close-btn d1-close" data-swap-preview data-ko="문 닫기" data-en="Close">문 닫기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ── 02 EDITORIAL GALLERY ── -->
+      <article class="screen-card">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="num">02</span>
+            <h3 data-ko="에디토리얼 갤러리" data-en="Editorial Gallery">에디토리얼 갤러리</h3>
+          </div>
+          <div class="card-tags">LIGHT · FRAMED · SERIF</div>
+        </div>
+        <div class="stage-grid">
+          <div class="stage-slot is-closed-slot">
+            <div class="slot-label"><span>CLOSED</span><span data-ko="문만 있음 · 눌러서 열기" data-en="Door only · Click to open">문만 있음 · 눌러서 열기</span></div>
+            <div class="viewport" data-interactive="true" data-current-scene="reykjavik">
+              <div class="vp-open-layer d2-open-wrap">
+                <div class="d2-art-box">
+                  <div class="scene" data-scene="reykjavik"></div>
+                  <div class="scrim-top"></div>
+                  <p class="d2-open-place" data-place data-ko="레이캬비크, 아이슬란드" data-en="Reykjavík, Iceland">레이캬비크, 아이슬란드</p>
+                </div>
+                <div class="d2-footer">
+                  <button type="button" class="close-btn d2-close" data-close data-ko="문 닫기" data-en="Close">문 닫기</button>
+                </div>
+              </div>
+              <div class="vp-door-layer d2-closed" role="button" tabindex="0" aria-label="문 열기">
+                <div class="d2-door"><span class="d2-knob"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-slot is-open-slot">
+            <div class="slot-label"><span>OPEN</span><span data-ko="액자 여백 · 명조 제목" data-en="Gallery frame · Serif">액자 여백 · 명조 제목</span></div>
+            <div class="viewport is-opened" data-current-scene="reykjavik">
+              <div class="vp-open-layer d2-open-wrap">
+                <div class="d2-art-box">
+                  <div class="scene" data-scene="reykjavik"></div>
+                  <div class="scrim-top"></div>
+                  <p class="d2-open-place" data-place data-ko="레이캬비크, 아이슬란드" data-en="Reykjavík, Iceland">레이캬비크, 아이슬란드</p>
+                </div>
+                <div class="d2-footer">
+                  <button type="button" class="close-btn d2-close" data-swap-preview data-ko="문 닫기" data-en="Close">문 닫기</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ── 03 SLIT CINEMA ── -->
+      <article class="screen-card">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="num">03</span>
+            <h3 data-ko="슬릿 시네마" data-en="Slit Cinema">슬릿 시네마</h3>
+          </div>
+          <div class="card-tags">DOUBLE DOOR · ZERO OVERLAY · MONO</div>
+        </div>
+        <div class="stage-grid">
+          <div class="stage-slot is-closed-slot">
+            <div class="slot-label"><span>CLOSED</span><span data-ko="틈새 양문 · 눌러서 열기" data-en="Slit double door · Click">틈새 양문 · 눌러서 열기</span></div>
+            <div class="viewport" data-interactive="true" data-current-scene="kyoto">
+              <div class="vp-open-layer d3-open-wrap">
+                <div class="d3-screen"><div class="scene" data-scene="kyoto"></div></div>
+                <div class="d3-bar">
+                  <div class="d3-place" data-place data-ko="교토, 일본" data-en="Kyoto, Japan">교토, 일본</div>
+                  <button type="button" class="close-btn d3-close" data-close data-ko="문 닫기" data-en="CLOSE">문 닫기</button>
+                </div>
+              </div>
+              <div class="vp-door-layer d3-closed" role="button" tabindex="0" aria-label="문 열기">
+                <div class="d3-peek" data-peek data-scene="kyoto"></div>
+                <div class="d3-leaf d3-leaf-l"></div>
+                <div class="d3-leaf d3-leaf-r"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-slot is-open-slot">
+            <div class="slot-label"><span>OPEN</span><span data-ko="영상 가림 없음 · 하단 바 분리" data-en="Unobstructed · Bottom bar">영상 가림 없음 · 하단 바 분리</span></div>
+            <div class="viewport is-opened" data-current-scene="kyoto">
+              <div class="vp-open-layer d3-open-wrap">
+                <div class="d3-screen"><div class="scene" data-scene="kyoto"></div></div>
+                <div class="d3-bar">
+                  <div class="d3-place" data-place data-ko="교토, 일본" data-en="Kyoto, Japan">교토, 일본</div>
+                  <button type="button" class="close-btn d3-close" data-swap-preview data-ko="문 닫기" data-en="CLOSE">문 닫기</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ── 04 SPLIT DOOR ── -->
+      <article class="screen-card">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="num">04</span>
+            <h3 data-ko="스플릿 도어" data-en="Split Door">스플릿 도어</h3>
+          </div>
+          <div class="card-tags">FULL PANEL · SQUIRCLE POINT · DOCK</div>
+        </div>
+        <div class="stage-grid">
+          <div class="stage-slot is-closed-slot">
+            <div class="slot-label"><span>CLOSED</span><span data-ko="화면 전체 문 · 눌러서 열기" data-en="Full-bleed door · Click">화면 전체 문 · 눌러서 열기</span></div>
+            <div class="viewport" data-interactive="true" data-current-scene="lisbon">
+              <div class="vp-open-layer" data-scene="lisbon"></div>
+              <div class="d4-dock">
+                <span class="d4-dock-place" data-place data-ko="리스본, 포르투갈" data-en="Lisbon, Portugal">리스본, 포르투갈</span>
+                <button type="button" class="close-btn d4-close" data-close data-ko="문 닫기" data-en="Close">문 닫기</button>
+              </div>
+              <div class="vp-door-layer d4-closed" role="button" tabindex="0" aria-label="문 열기">
+                <span></span><span></span><span></span><span></span>
+                <i class="d4-handle"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-slot is-open-slot">
+            <div class="slot-label"><span>OPEN</span><span data-ko="우하단 단일 스쿼클 도크" data-en="Single squircle dock">우하단 단일 스쿼클 도크</span></div>
+            <div class="viewport is-opened" data-current-scene="lisbon">
+              <div class="vp-open-layer" data-scene="lisbon"></div>
+              <div class="d4-dock">
+                <span class="d4-dock-place" data-place data-ko="리스본, 포르투갈" data-en="Lisbon, Portugal">리스본, 포르투갈</span>
+                <button type="button" class="close-btn d4-close" data-swap-preview data-ko="문 닫기" data-en="Close">문 닫기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ── 05 SWISS APERTURE ── -->
+      <article class="screen-card">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="num">05</span>
+            <h3 data-ko="스위스 어퍼처" data-en="Swiss Aperture">스위스 어퍼처</h3>
+          </div>
+          <div class="card-tags">SWISS GRID · VERMILION · VIEWFINDER</div>
+        </div>
+        <div class="stage-grid">
+          <div class="stage-slot is-closed-slot">
+            <div class="slot-label"><span>CLOSED</span><span data-ko="그리드 문 · 눌러서 열기" data-en="Grid door · Click to open">그리드 문 · 눌러서 열기</span></div>
+            <div class="viewport" data-interactive="true" data-current-scene="tromso">
+              <div class="vp-open-layer" data-scene="tromso"></div>
+              <div class="scrim-top"></div>
+              <div class="d5-ticks"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+              <p class="d5-place" data-place data-ko="트롬쇠, 노르웨이" data-en="Tromsø, Norway">트롬쇠, 노르웨이</p>
+              <button type="button" class="close-btn d5-close" data-close data-ko="문 닫기" data-en="Close">문 닫기</button>
+              <div class="vp-door-layer d5-closed" role="button" tabindex="0" aria-label="문 열기">
+                <div class="d5-cell"></div>
+                <div class="d5-cell"></div>
+                <div class="d5-cell"></div>
+                <div class="d5-cell"></div>
+                <div class="d5-cell">
+                  <div class="d5-door-box"><span class="d5-dot"></span></div>
+                </div>
+                <div class="d5-cell"></div>
+                <div class="d5-cell"></div>
+                <div class="d5-cell"></div>
+                <div class="d5-cell"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-slot is-open-slot">
+            <div class="slot-label"><span>OPEN</span><span data-ko="뷰파인더 · 하단 중앙 버튼" data-en="Viewfinder · Center button">뷰파인더 · 하단 중앙 버튼</span></div>
+            <div class="viewport is-opened" data-current-scene="tromso">
+              <div class="vp-open-layer" data-scene="tromso"></div>
+              <div class="scrim-top"></div>
+              <div class="d5-ticks"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+              <p class="d5-place" data-place data-ko="트롬쇠, 노르웨이" data-en="Tromsø, Norway">트롬쇠, 노르웨이</p>
+              <button type="button" class="close-btn d5-close" data-swap-preview data-ko="문 닫기" data-en="Close">문 닫기</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ═════════ SECTION 2: 10 DOOR MARKS & PALETTES ═════════ -->
+  <section class="section-gap" aria-labelledby="sec-brands">
+    <div class="section-head">
+      <h2 id="sec-brands" data-ko="문 모양 · 색 조합 10개" data-en="10 Door Marks &amp; Palettes">문 모양 · 색 조합 10개</h2>
+      <div class="meta">60% BASE · 30% SECONDARY · 10% ACCENT</div>
+    </div>
+    <div class="brand-grid" id="brand-grid"></div>
+  </section>
+</main>
+
+<script>
+  const SCENES = {
+    zurich: `
+      <svg class="art scene-drift" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="zSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1A222E"/><stop offset="55%" stop-color="#354252"/><stop offset="100%" stop-color="#756E66"/>
+          </linearGradient>
+          <linearGradient id="zLake" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2B3542"/><stop offset="100%" stop-color="#0F141A"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="450" fill="url(#zSky)"/>
+        <polygon points="0,255 115,170 215,215 340,125 460,205 585,140 705,195 800,160 800,290 0,290" fill="#2A333F"/>
+        <polygon points="340,125 362,155 322,162" fill="#9CA3AA" opacity="0.55"/>
+        <polygon points="585,140 606,168 564,172" fill="#9CA3AA" opacity="0.45"/>
+        <polygon points="0,275 180,220 390,260 610,210 800,255 800,300 0,300" fill="#182028"/>
+        <rect x="0" y="290" width="800" height="160" fill="url(#zLake)"/>
+        <g fill="#E8C991" opacity="0.88">
+          <rect x="92" y="282" width="4" height="4"/><rect x="108" y="284" width="3" height="3"/><rect x="148" y="280" width="5" height="3"/>
+          <rect x="242" y="283" width="4" height="4"/><rect x="268" y="281" width="3" height="3"/><rect x="315" y="284" width="6" height="3"/>
+          <rect x="440" y="281" width="4" height="4"/><rect x="470" y="283" width="3" height="3"/><rect x="520" y="280" width="5" height="3"/>
+          <rect x="612" y="282" width="4" height="4"/><rect x="645" y="284" width="4" height="3"/><rect x="698" y="281" width="3" height="3"/>
+        </g>
+        <g class="water-shimmer" fill="#D9B675" opacity="0.45">
+          <rect x="90" y="302" width="24" height="2"/><rect x="240" y="308" width="36" height="2"/>
+          <rect x="438" y="304" width="30" height="2"/><rect x="610" y="312" width="28" height="2"/>
+          <rect x="312" y="324" width="42" height="1.5"/><rect x="518" y="330" width="22" height="1.5"/>
+        </g>
+        <ellipse class="mist-drift" cx="320" cy="215" rx="220" ry="20" fill="#B8C0C8" opacity="0.16"/>
+      </svg>`,
+    reykjavik: `
+      <svg class="art scene-drift" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="rSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#202B36"/><stop offset="52%" stop-color="#4A5A6A"/><stop offset="100%" stop-color="#A6B0B8"/>
+          </linearGradient>
+          <linearGradient id="rSea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3E4D5C"/><stop offset="100%" stop-color="#1A242E"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="450" fill="url(#rSky)"/>
+        <path d="M0,255 Q160,185 330,225 T690,190 L800,220 L800,295 L0,295 Z" fill="#2E3B47"/>
+        <path d="M120,218 Q210,198 295,222 L280,235 L135,232 Z" fill="#D8E0E6" opacity="0.52"/>
+        <rect x="0" y="290" width="800" height="160" fill="url(#rSea)"/>
+        <g fill="#192129">
+          <rect x="70" y="245" width="38" height="48"/><polygon points="70,245 89,230 108,245"/>
+          <rect x="114" y="255" width="52" height="38"/><rect x="174" y="262" width="44" height="31"/>
+          <rect x="520" y="258" width="60" height="35"/><rect x="590" y="242" width="34" height="51"/>
+        </g>
+        <g fill="#F0D8A8" opacity="0.82">
+          <rect x="82" y="258" width="6" height="8"/><rect x="94" y="258" width="5" height="8"/>
+          <rect x="128" y="268" width="7" height="7"/><rect x="148" y="268" width="7" height="7"/>
+          <rect x="602" y="256" width="8" height="8"/>
+        </g>
+        <ellipse class="mist-drift" cx="460" cy="175" rx="260" ry="26" fill="#E8EEF2" opacity="0.18"/>
+        <g class="water-shimmer" fill="#C4D1DC" opacity="0.28">
+          <rect x="60" y="316" width="160" height="2"/><rect x="300" y="336" width="110" height="1.5"/><rect x="540" y="324" width="140" height="2"/>
+        </g>
+      </svg>`,
+    kyoto: `
+      <svg class="art scene-drift" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="kSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#111216"/><stop offset="100%" stop-color="#24222A"/>
+          </linearGradient>
+          <radialGradient id="kGlow1" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#D98A4A" stop-opacity="0.72"/><stop offset="100%" stop-color="#D98A4A" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="800" height="450" fill="url(#kSky)"/>
+        <polygon points="0,330 800,330 800,450 0,450" fill="#18171A"/>
+        <polygon points="295,330 505,330 620,450 180,450" fill="#212024"/>
+        <g fill="#141317">
+          <rect x="0" y="90" width="230" height="250"/><rect x="570" y="75" width="230" height="265"/>
+          <polygon points="0,165 255,195 255,212 0,185"/><polygon points="545,190 800,158 800,178 545,208"/>
+          <rect x="230" y="160" width="75" height="175"/><rect x="495" y="150" width="75" height="185"/>
+        </g>
+        <circle cx="242" cy="240" r="52" fill="url(#kGlow1)"/>
+        <circle cx="556" cy="232" r="58" fill="url(#kGlow1)"/>
+        <circle cx="335" cy="260" r="28" fill="url(#kGlow1)"/>
+        <circle cx="468" cy="256" r="28" fill="url(#kGlow1)"/>
+        <rect x="236" y="232" width="12" height="18" rx="4" fill="#F2BA7D"/>
+        <rect x="550" y="222" width="12" height="20" rx="4" fill="#F2BA7D"/>
+        <rect x="330" y="254" width="9" height="13" rx="3" fill="#E8A262"/>
+        <rect x="464" y="250" width="9" height="13" rx="3" fill="#E8A262"/>
+        <g class="water-shimmer" fill="#D98A4A" opacity="0.28">
+          <rect x="255" y="348" width="28" height="44"/><rect x="515" y="344" width="32" height="48"/>
+          <rect x="342" y="352" width="12" height="28"/><rect x="454" y="350" width="12" height="28"/>
+        </g>
+      </svg>`,
+    lisbon: `
+      <svg class="art scene-drift" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="lSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3C4657"/><stop offset="55%" stop-color="#8A6C5C"/><stop offset="100%" stop-color="#D4A67F"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="450" fill="url(#lSky)"/>
+        <rect x="0" y="265" width="800" height="75" fill="#5D6773" opacity="0.72"/>
+        <g fill="#2A2422">
+          <rect x="0" y="240" width="95" height="210"/><polygon points="0,240 48,215 95,240"/>
+          <rect x="85" y="265" width="120" height="185"/><polygon points="85,265 145,242 205,265" fill="#6E3B2B"/>
+          <rect x="195" y="280" width="90" height="170"/><polygon points="195,280 240,262 285,280" fill="#7D4330"/>
+          <rect x="295" y="295" width="130" height="155"/><polygon points="295,295 360,278 425,295" fill="#5E3326"/>
+          <rect x="440" y="268" width="115" height="182"/><polygon points="440,268 497,246 555,268" fill="#7D4330"/>
+          <rect x="560" y="250" width="110" height="200"/><polygon points="560,250 615,226 670,250" fill="#6E3B2B"/>
+          <rect x="665" y="232" width="135" height="218"/><polygon points="665,232 732,208 800,232"/>
+        </g>
+        <g fill="#E6C39A" opacity="0.6">
+          <rect x="30" y="268" width="10" height="14"/><rect x="54" y="268" width="10" height="14"/>
+          <rect x="115" y="292" width="12" height="14"/><rect x="148" y="292" width="12" height="14"/>
+          <rect x="470" y="294" width="12" height="16"/><rect x="502" y="294" width="12" height="16"/>
+          <rect x="595" y="276" width="12" height="16"/><rect x="625" y="276" width="12" height="16"/>
+        </g>
+        <ellipse class="mist-drift" cx="280" cy="240" rx="210" ry="18" fill="#E8C7A6" opacity="0.18"/>
+      </svg>`,
+    tromso: `
+      <svg class="art scene-drift" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="tSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0E141C"/><stop offset="55%" stop-color="#1E303C"/><stop offset="100%" stop-color="#3E5863"/>
+          </linearGradient>
+          <linearGradient id="tAurora" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#4A8A7D" stop-opacity="0"/>
+            <stop offset="40%" stop-color="#5AA897" stop-opacity="0.34"/>
+            <stop offset="72%" stop-color="#79B4A9" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#4A8A7D" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="450" fill="url(#tSky)"/>
+        <path class="mist-drift" d="M-40,145 Q180,75 400,130 T840,95 L840,185 Q580,210 380,175 T-40,210 Z" fill="url(#tAurora)"/>
+        <polygon points="0,285 150,210 295,255 445,190 595,245 735,205 800,235 800,300 0,300" fill="#18222B"/>
+        <polygon points="445,190 470,222 424,225" fill="#7D8E99" opacity="0.45"/>
+        <rect x="0" y="295" width="800" height="155" fill="#0B1117"/>
+        <g fill="#E6CFA1" opacity="0.8">
+          <rect x="170" y="286" width="4" height="3"/><rect x="184" y="284" width="3" height="3"/><rect x="206" y="287" width="5" height="3"/>
+          <rect x="520" y="285" width="4" height="3"/><rect x="536" y="286" width="4" height="3"/><rect x="562" y="284" width="3" height="3"/>
+        </g>
+        <g class="water-shimmer" fill="#5AA897" opacity="0.22">
+          <rect x="140" y="330" width="180" height="2"/><rect x="400" y="346" width="210" height="2"/>
+        </g>
+      </svg>`
+  };
+
+  const SCENE_ORDER = ['zurich', 'reykjavik', 'kyoto', 'lisbon', 'tromso'];
+  const PLACES = {
+    zurich:    { ko: '취리히, 스위스',         en: 'Zürich, Switzerland' },
+    reykjavik: { ko: '레이캬비크, 아이슬란드', en: 'Reykjavík, Iceland' },
+    kyoto:     { ko: '교토, 일본',             en: 'Kyoto, Japan' },
+    lisbon:    { ko: '리스본, 포르투갈',       en: 'Lisbon, Portugal' },
+    tromso:    { ko: '트롬쇠, 노르웨이',       en: 'Tromsø, Norway' }
+  };
+
+  const BRANDS = [
+    {
+      id: '01', nameKo: '옵시디언 페이퍼', nameEn: 'Obsidian Paper',
+      base: '#141414', sec: '#262626', acc: '#F5F4F0', ink: '#F5F4F0', btnInk: '#141414',
+      logo: `<rect x="10" y="6" width="28" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="30" y1="20" x2="30" y2="28" stroke="currentColor" stroke-width="2.5"/>`
+    },
+    {
+      id: '02', nameKo: '갤러리 잉크', nameEn: 'Gallery Ink',
+      base: '#F5F4F0', sec: '#E2DFD7', acc: '#141414', ink: '#141414', btnInk: '#F5F4F0',
+      logo: `<rect x="10" y="6" width="28" height="36" fill="currentColor"/><rect x="30" y="21" width="3" height="6" fill="#F5F4F0"/>`
+    },
+    {
+      id: '03', nameKo: '미드나잇 슬레이트', nameEn: 'Midnight Slate',
+      base: '#14181F', sec: '#252D3A', acc: '#D8DEE9', ink: '#D8DEE9', btnInk: '#14181F',
+      logo: `<rect x="9" y="6" width="30" height="36" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="9,6 28,11 28,37 9,42" fill="currentColor"/>`
+    },
+    {
+      id: '04', nameKo: '누아르 버건디', nameEn: 'Noir Burgundy',
+      base: '#161415', sec: '#2B2326', acc: '#8C2D3F', ink: '#F0ECEB', btnInk: '#F5F4F0',
+      logo: `<rect x="9" y="6" width="13" height="36" fill="currentColor"/><rect x="26" y="6" width="13" height="36" fill="none" stroke="currentColor" stroke-width="2"/><rect x="22" y="6" width="4" height="36" fill="#8C2D3F"/>`
+    },
+    {
+      id: '05', nameKo: '스위스 버밀리온', nameEn: 'Swiss Vermilion',
+      base: '#F3F0E8', sec: '#181818', acc: '#B83B2A', ink: '#181818', btnInk: '#F3F0E8',
+      logo: `<rect x="10" y="6" width="28" height="36" fill="#181818"/><circle cx="29" cy="24" r="4" fill="#B83B2A"/>`
+    },
+    {
+      id: '06', nameKo: '알파인 포레스트', nameEn: 'Alpine Forest',
+      base: '#141C18', sec: '#23332B', acc: '#C4A46B', ink: '#EAE6DC', btnInk: '#141C18',
+      logo: `<rect x="7" y="6" width="34" height="36" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="12" width="20" height="30" fill="none" stroke="#C4A46B" stroke-width="2"/>`
+    },
+    {
+      id: '07', nameKo: '코발트 블루프린트', nameEn: 'Cobalt Blueprint',
+      base: '#12151C', sec: '#1F2736', acc: '#3B66B8', ink: '#E6ECF5', btnInk: '#F5F4F0',
+      logo: `<path d="M12 42V8h24v34" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="6" y1="42" x2="42" y2="42" stroke="#3B66B8" stroke-width="3"/>`
+    },
+    {
+      id: '08', nameKo: '콘크리트 샌드', nameEn: 'Concrete Sand',
+      base: '#201E1C', sec: '#35312D', acc: '#D6C7B2', ink: '#EAE3D8', btnInk: '#201E1C',
+      logo: `<polygon points="10,6 38,6 38,42 10,42" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="10,42 26,14 38,14 38,42" fill="#D6C7B2"/>`
+    },
+    {
+      id: '09', nameKo: '잉크 앤 브라스', nameEn: 'Ink & Brass',
+      base: '#141414', sec: '#24221F', acc: '#B8A14F', ink: '#F2EFE6', btnInk: '#141414',
+      logo: `<rect x="10" y="6" width="28" height="36" fill="none" stroke="currentColor" stroke-width="2"/><line x1="24" y1="6" x2="24" y2="42" stroke="currentColor" stroke-width="1.5"/><line x1="10" y1="24" x2="38" y2="24" stroke="#B8A14F" stroke-width="2"/>`
+    },
+    {
+      id: '10', nameKo: '틸 그래파이트', nameEn: 'Teal Graphite',
+      base: '#15191A', sec: '#232B2D', acc: '#388388', ink: '#E7EFEF', btnInk: '#F5F4F0',
+      logo: `<rect x="11" y="6" width="26" height="36" fill="#232B2D" stroke="currentColor" stroke-width="2"/><rect x="16" y="11" width="16" height="26" fill="#388388"/>`
+    }
+  ];
+
+  // Mount initial scenes
+  document.querySelectorAll('[data-scene]').forEach(el => {
+    const key = el.getAttribute('data-scene');
+    if (SCENES[key]) el.innerHTML = SCENES[key];
+  });
+
+  // Render 10 Door Mark / Palette tiles (real product elements only: mark + city + Close btn)
+  const brandGrid = document.getElementById('brand-grid');
+  brandGrid.innerHTML = BRANDS.map(b => `
+    <article class="brand-tile">
+      <div class="brand-top">
+        <div class="brand-id">
+          <span class="num">${b.id}</span>
+          <h3 data-ko="${b.nameKo}" data-en="${b.nameEn}">${b.nameKo}</h3>
+        </div>
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">${b.nameEn}</span>
+      </div>
+      <div class="brand-stage">
+        <div class="logo-box" style="background:${b.base};color:${b.ink};border-color:${b.sec};">
+          <svg viewBox="0 0 48 48" aria-label="${b.nameKo}">${b.logo}</svg>
+        </div>
+        <div class="brand-right">
+          <div class="sample-bar" style="background:${b.base};color:${b.ink};border-color:${b.sec};">
+            <span class="sample-city" data-ko="취리히, 스위스" data-en="Zürich, Switzerland">취리히, 스위스</span>
+            <span class="sample-close" style="background:${b.acc};color:${b.btnInk};" data-ko="문 닫기" data-en="Close">문 닫기</span>
+          </div>
+          <div>
+            <div class="swatch-bar">
+              <div style="background:${b.base}"></div>
+              <div style="background:${b.sec}"></div>
+              <div style="background:${b.acc}"></div>
+            </div>
+            <div class="hex-row" style="margin-top:8px;">
+              <span class="hex-item"><i class="hex-dot" style="background:${b.base}"></i>${b.base}</span>
+              <span class="hex-item"><i class="hex-dot" style="background:${b.sec}"></i>${b.sec}</span>
+              <span class="hex-item"><i class="hex-dot" style="background:${b.acc}"></i>${b.acc}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  `).join('');
+
+  // Pick a random scene different from the current one
+  function pickNextRandomScene(current) {
+    const candidates = SCENE_ORDER.filter(k => k !== current);
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  function applySceneToViewport(vp, nextKey) {
+    vp.setAttribute('data-current-scene', nextKey);
+    const sceneEl = vp.querySelector('[data-scene]:not([data-peek])');
+    if (sceneEl) {
+      sceneEl.setAttribute('data-scene', nextKey);
+      sceneEl.innerHTML = SCENES[nextKey];
+    }
+    const peekEl = vp.querySelector('[data-peek]');
+    if (peekEl) {
+      peekEl.setAttribute('data-scene', nextKey);
+      peekEl.innerHTML = SCENES[nextKey];
+    }
+    const placeEl = vp.querySelector('[data-place]');
+    if (placeEl) {
+      placeEl.setAttribute('data-ko', PLACES[nextKey].ko);
+      placeEl.setAttribute('data-en', PLACES[nextKey].en);
+      const lang = document.body.getAttribute('data-lang');
+      placeEl.textContent = PLACES[nextKey][lang];
+    }
+  }
+
+  // Global view toggles
+  function bindToggle(attr, bodyKey) {
+    document.querySelectorAll(`[${attr}]`).forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute(attr);
+        document.body.setAttribute(bodyKey, val);
+        document.querySelectorAll(`[${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        if (bodyKey === 'data-lang') applyLang(val);
+      });
+    });
+  }
+  bindToggle('data-set-mode', 'data-mode');
+  bindToggle('data-set-aspect', 'data-aspect');
+  bindToggle('data-set-lang', 'data-lang');
+
+  function applyLang(lang) {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-ko][data-en]').forEach(el => {
+      el.textContent = el.getAttribute(lang === 'en' ? 'data-en' : 'data-ko');
+    });
+  }
+
+  // Interactive loop: Door open → View → Close → Preload next random scene behind closed door
+  document.querySelectorAll('.viewport[data-interactive="true"]').forEach(vp => {
+    const door = vp.querySelector('.vp-door-layer');
+    const openDoor = () => vp.classList.add('is-opened');
+    if (door) {
+      door.addEventListener('click', openDoor);
+      door.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openDoor();
+        }
+      });
+    }
+    const closeBtn = vp.querySelector('[data-close]');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        vp.classList.remove('is-opened');
+        const current = vp.getAttribute('data-current-scene');
+        const nextKey = pickNextRandomScene(current);
+        setTimeout(() => applySceneToViewport(vp, nextKey), 420);
+      });
+    }
+  });
+
+  // Open-slot preview button cycles to another random scene so users can compare looks
+  document.querySelectorAll('[data-swap-preview]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const vp = btn.closest('.viewport');
+      if (!vp) return;
+      const current = vp.getAttribute('data-current-scene');
+      applySceneToViewport(vp, pickNextRandomScene(current));
+    });
+  });
+</script>
+</body>
+</html>

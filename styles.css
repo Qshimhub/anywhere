@@ -1,0 +1,217 @@
+:root {
+  --wall: #F5F4F0;
+  --shade: #E2DFD7;
+  --ink: #141414;
+  --matte: 12px;
+  --sill-gap: 8px;
+  --door-h: min(76dvh, (100vw - 48px) * 17 / 9);
+  --door-w: calc(var(--door-h) * 9 / 17);
+  --glide: cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  border-radius: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--wall);
+  color: var(--ink);
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.room {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.door {
+  position: relative;
+  width: var(--door-w);
+  height: var(--door-h);
+  background: var(--ink);
+  transform: perspective(1600px) rotateY(0deg);
+  transform-origin: left center;
+  transition: transform 420ms ease-out 280ms, scale 280ms ease-out;
+}
+
+.knob {
+  position: absolute;
+  top: 52%;
+  right: 15%;
+  width: 5%;
+  aspect-ratio: 1;
+  background: var(--wall);
+}
+
+@media (hover: hover) {
+  [data-door="closed"] .door:hover {
+    scale: 1.02;
+  }
+}
+
+[data-door="closed"] .door:active {
+  scale: 0.99;
+}
+
+[data-door="open"] .door {
+  transform: perspective(1600px) rotateY(-90deg);
+  visibility: hidden;
+  transition: transform 480ms ease-in-out, visibility 0s 480ms;
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sill-gap);
+  padding: var(--matte);
+  background: var(--wall);
+  clip-path: inset(
+    calc((100% - var(--door-h)) / 2 + 2px)
+    calc((100% - var(--door-w)) / 2 + 2px)
+  );
+  transition: clip-path 520ms var(--glide);
+}
+
+[data-door="open"] .view {
+  clip-path: inset(0px 0px);
+  transition: clip-path 600ms var(--glide) 220ms;
+}
+
+.frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--shade);
+  container-type: size;
+}
+
+.stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 100cqh * 16 / 9);
+  height: calc(max(100cqh, 100cqw * 9 / 16) + 160px);
+  translate: -50% -50%;
+}
+
+.stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.shield,
+.veil {
+  position: absolute;
+  inset: 0;
+}
+
+.veil {
+  background: var(--shade);
+  animation: breathe 2.4s ease-in-out infinite alternate;
+}
+
+[data-door="open"][data-scene="live"] .veil {
+  opacity: 0;
+  visibility: hidden;
+  animation: none;
+  transition: opacity 320ms ease-out, visibility 0s 320ms;
+}
+
+@keyframes breathe {
+  to {
+    background: var(--wall);
+  }
+}
+
+.place {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 16px 16px 48px;
+  background: linear-gradient(
+    rgb(20 20 20 / 0.7),
+    rgb(20 20 20 / 0.64) calc(100% - 48px),
+    rgb(20 20 20 / 0.24) calc(100% - 20px),
+    transparent
+  );
+  color: var(--wall);
+  font: 400 clamp(19px, 2.3vw, 26px) / 1.2 "Instrument Serif", "Noto Serif KR", Georgia, serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.sill {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  font: 700 14px / 20px "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+}
+
+.close:focus-visible {
+  outline-offset: -2px;
+}
+
+.close span {
+  display: inline-block;
+  padding-bottom: 2px;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+@media (hover: hover) {
+  .close:hover span {
+    border-color: transparent;
+  }
+}
+
+.close:active span {
+  translate: 0 1px;
+}
+
+@media (max-width: 599px) {
+  :root {
+    --matte: 8px;
+    --sill-gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  [data-door="closed"] .door:is(:hover, :active) {
+    scale: none;
+  }
+}

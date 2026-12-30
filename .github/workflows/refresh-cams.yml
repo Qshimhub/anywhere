@@ -1,0 +1,30 @@
+name: 라이브 캠 주소 갱신
+
+on:
+  schedule:
+    - cron: '17 3,15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-cams
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/refresh-cams.mjs
+      - name: 바뀐 주소 커밋
+        run: |
+          git diff --quiet -- data/cams.json && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '라이브 캠 주소 자동 갱신' -- data/cams.json
+          git push
